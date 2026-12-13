@@ -73,7 +73,7 @@ async function sourceTreeFor(version) {
   }
   await mkdir(cache, { recursive: true })
   console.log('extracting ' + tag + ' source to ' + cache)
-  await run('tar', ['-xzf', tarball, '-C', cache])
+  await run('tar', ['--force-local', '-xzf', tarball, '-C', cache])
   return repoRoot
 }
 

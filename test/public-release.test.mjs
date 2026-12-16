@@ -35,14 +35,24 @@ test('fork payloads are installed as profile dependencies, never bundled or fetc
 test('package scope and original native option IDs are kept for bundled fork resolution', () => {
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
   assert.ok(manifest.files.includes('cordis.patch.yml'))
-  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-session-query'], '>=0.2.0-rc.2 <0.3.0-0')
-  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-storage-domain'], '>=0.2.0-rc.2 <0.3.0-0')
-  // Native package names: the profile resolves them at its root, where the fork-library archives are
-  // installed with publicHoistPattern. Subpath rows and nested Loader groups do not compose on 0.2.1.
-  assert.doesNotMatch(patch, /fork-layer|group: true|payload\//)
-  for (const slug of slugs) {
-    assert.ok(patch.includes(`name: '@deepseek-ai/dsh-client-${slug}'`), `${slug}: native row missing`)
+  assert.equal(manifest.engines.dsh, '0.3.0-rc.2')
+  for (const peer of ['session-query', 'storage-domain']) {
+    assert.equal(manifest.peerDependencies[`@deepseek-ai/dsh-${peer}`], manifest.engines.dsh)
   }
+  // DSH 0.3 binds a bare name declared by web-app to its own copy, not our fork.
+  assert.doesNotMatch(patch, /fork-layer|group: true|payload\/|name: ['"]?@deepseek-ai\//)
+  assert.ok(patch.includes("name: '@veewo/dsh-better-tasks'"))
+  for (const slug of [...slugs, 'ui-sidebar']) assert.ok(patch.includes(`- id: ${slug}\n  disabled: true`))
+  // app-boot anchors each inserted path beside the bundle patch, before
+  // following pnpm links. A profile-relative ./node_modules/... is wrong here.
+  const profile = new URL('file:///C:/isolated%20profile/')
+  const bundle = new URL(`node_modules/${manifest.name}/`, profile)
+  const patchFile = new URL(manifest.dsh.bundle.patch, bundle)
+  const names = [...patch.matchAll(/^      name: '([^']+)'$/gm)].map(match => match[1])
+  const paths = names.filter(name => name.startsWith('.'))
+  assert.equal(paths.length, slugs.length)
+  assert.deepEqual(paths.map(name => new URL(name, patchFile).href).sort(),
+    slugs.map(slug => new URL(`node_modules/@deepseek-ai/dsh-client-${slug}/lib/index.js`, profile).href).sort())
   for (const id of ['ui-input-trigger', 'ui-commands', 'ui-conversation']) {
     assert.ok(patch.includes(`- id: ${id}\n  disabled: true`))
     assert.match(patch, new RegExp(`    - id: ${id}\\n      name:`))

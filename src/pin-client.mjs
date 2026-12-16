@@ -47,7 +47,7 @@ export function createTaskPinsClient({ request = pinRequest, schedule = setTimeo
   const lifetime = new AbortController()
   let rank = EMPTY_QUEUE, native, binding, disconnect, tail = Promise.resolve()
   let started = false, disposed = false, generation = 0, loaded = false, writable = false, hasStableRank = false
-  let orderError = null, actionError = null, warnings = [], migration = null
+  let orderError = null, warnings = [], migration = null
   let refreshPromise = null, refreshAgain = false, timer, polls = 0
   const nativeReady = () => native?.phase === 'ready'
   const publish = () => {
@@ -60,7 +60,8 @@ export function createTaskPinsClient({ request = pinRequest, schedule = setTimeo
     })
     source.set(Object.freeze({ phase: nativeReady() ? 'ready' : 'loading',
       queue: displayed, pendingSessionIds: Object.freeze([...pending.keys()]),
-      error: actionError ?? orderError ?? nativeError ?? (warnings.length ? warnings.join('; ') : null),
+      // Project current availability/restore state, not historical action failures.
+      error: orderError ?? nativeError ?? (warnings.length ? warnings.join('; ') : null),
       writable: nativeReady() && loaded && writable, migration: migration?.status ?? null }))
   }
   const countPending = (id, delta) => {
@@ -152,13 +153,13 @@ export function createTaskPinsClient({ request = pinRequest, schedule = setTimeo
       return Promise.resolve(source.getSnapshot().queue)
     }
     const target = binding
-    actionError = null; countPending(sessionId, 1)
+    countPending(sessionId, 1)
     const promise = Promise.resolve().then(() => (pinned ? target.pinSession : target.unpinSession)(sessionId)).then(() => {
       // Native model/follow owns the result. Never force the requested boolean or
       // retry the Pin just because the separate rank service is unavailable.
       publish(); if (started) void refresh().catch(() => {})
       return source.getSnapshot().queue
-    }).catch(error => { actionError = String(error?.message ?? error); publish(); throw error }).finally(() => {
+    }).finally(() => {
       if (pinFlights.get(sessionId)?.promise === promise) pinFlights.delete(sessionId)
       countPending(sessionId, -1)
     })
@@ -166,7 +167,7 @@ export function createTaskPinsClient({ request = pinRequest, schedule = setTimeo
     return promise
   }
   const moveBefore = (sessionId, beforeSessionId, { front = false } = {}) => {
-    actionError = null; countPending(sessionId, 1)
+    countPending(sessionId, 1)
     return enqueue(async () => {
       if (!loaded || !writable) await readOrder()
       if (!writable) throw new Error('Task order is not ready or has not been saved; official Pin remains usable')
@@ -187,13 +188,12 @@ export function createTaskPinsClient({ request = pinRequest, schedule = setTimeo
         throw new Error(payload.message ?? `Task order write failed (${response.status})`)
       }
       throw new Error('Task order changed again; retry the move')
-    }).catch(error => { actionError = String(error?.message ?? error); publish(); throw error }).finally(() => countPending(sessionId, -1))
+    }).finally(() => countPending(sessionId, -1))
   }
   const pinCreated = sessionId => {
     const prior = creationFlights.get(sessionId)
     if (prior !== undefined) return prior
     created.add(sessionId)
-    actionError = null
     // Pin still goes through the native action. The display overlay only applies
     // after official membership confirms the id, including an already-pinned blank.
     const pin = setPinned(sessionId, true)
@@ -207,7 +207,7 @@ export function createTaskPinsClient({ request = pinRequest, schedule = setTimeo
       if (!ids.includes(sessionId)) throw new Error('Task is no longer pinned')
       if (ids[0] !== sessionId) await moveBefore(sessionId, undefined, { front: true })
       return source.getSnapshot().queue
-    }).catch(error => { actionError = String(error?.message ?? error); publish(); throw error }).finally(() => {
+    }).finally(() => {
       created.delete(sessionId); creationFlights.delete(sessionId)
       countPending(sessionId, -1)
     })

@@ -10,12 +10,12 @@ const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.Scri
 function fixture() {
   const noop = () => {}, jsx = (type, props) => ({ type, props })
   const dependencies = {
-    react: { useMemo: fn => fn(), useEffect: noop, useState: value => [value, noop], useRef: value => ({ current: value }) },
+    react: { useCallback: fn => fn, useMemo: fn => fn(), useEffect: noop, useState: value => [value, noop], useRef: value => ({ current: value }) },
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
-    '@deepseek-ai/dsh-client-ui-primitives': new Proxy({}, { get: (_, key) => String(key) }),
-    clsx: { default: () => '' },
+    '@deepseek-ai/dsh-client-ui-primitives/client': new Proxy({}, { get: (_, key) => String(key) }),
+    clsx: () => '',
     '@deepseek-ai/dsh-api-workspace-controller/default-workspace': { workspaceDisplayTitle: value => value },
-    '../tree.ts': { sessionMemberIds: () => [], orderByRecency: value => value, reconcileManualOrder: value => value, pinCurrentBlank: value => value, UNGROUPED_KEY: '' },
+    '../tree.ts': { currentRowSessionId: () => undefined, sessionMemberIds: () => [], orderByRecency: value => value, reconcileManualOrder: value => value, pinCurrentBlank: value => value, UNGROUPED_KEY: '' },
     '../project-appearance.tsx': { useProjectAppearances: () => new Map() },
     '../stores.ts': { FLAT_SESSION_ORDER_KEY: '__flat_session_order__' },
     '../activity-range.ts': { ACTIVITY_RANGE_ORDER: ['all', '1d', '3d', '7d', '14d'] },
@@ -33,7 +33,7 @@ function fixture() {
   const workspaces = { items: [], phase: 'ready', state: 'idle', archivedSessionIds: [], pinnedSessionIds: ['native-pin'] }
   const view = { groupBy: 'flat', orderBy: 'updated', activityRange: 'all', archivedFilter: 'default', groupExpansion: {}, sessionOrderByAccount: {} }
   const props = {
-    wide: true,
+    wide: true, useSectionScroller: () => ({ bindScrollerRef: noop }),
     useHostInfo: select => select({ home: '' }), useShortcuts: select => select([]),
     useWorkspaceShortcuts: select => select({ addRequested: false, forkError: null }),
     useSessions: select => select({ ids: [], byId: {}, phase: 'ready' }),
@@ -77,6 +77,34 @@ test('collapsed Desktop workspace does not evaluate either list branch', () => {
   assert.equal(findElement(state.render(), 'FlatList'), undefined)
   assert.equal(findElement(state.render(), 'SessionTree'), undefined)
 })
+test('project headers bind creation and reorder to the targeted Workspace only', async () => {
+  const rows = await readFile(new URL('../.srcbuild/packages/client/ui-workspace/src/client/rows/Rows.tsx', import.meta.url), 'utf8')
+  const output = ts.transpileModule(rows, { fileName: 'Rows.tsx', compilerOptions: {
+    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
+  } }).outputText
+  const jsx = (type, props) => ({ type, props })
+  const deps = {
+    react: { useId: () => 'row-1' }, 'react/jsx-runtime': { jsx, jsxs: jsx }, clsx: () => '',
+    '@deepseek-ai/dsh-client-ui-primitives/client': { Tooltip: 'Tooltip', useRowDragPreview: () => ({}) },
+    '@deepseek-ai/dsh-util-workspace-path': {}, '../session-reference-drag.mjs': {},
+    '../project-appearance.tsx': {}, './Rows.module.css': {},
+  }
+  const exports = {}
+  new Function('exports', 'require', output)(exports, id => { assert.ok(id in deps, id); return deps[id] })
+  const calls = []
+  for (const [workspaceId, allowed] of [['owned', true], ['denied', false], [undefined, false]]) {
+    let node = exports.ProjectRowItem({ group: { workspaceId }, drag: {}, t: key => key,
+      onCreate: id => calls.push(id), useWorkspaceAccess: id => id === 'owned',
+      useContextMenu: () => ({ getTriggerProps: () => ({}) }), useContextMenuOpener: () => false })
+    while (typeof node.type === 'function') node = node.type(node.props)
+    assert.equal(node.props.draggable, allowed)
+    const create = findElement(node, 'button')
+    assert.equal(Boolean(create), allowed)
+    create?.props.onClick({ stopPropagation() {} })
+  }
+  assert.deepEqual(calls, ['owned'])
+})
+
 test('Desktop source contains no deleted bridge prop at any nested row branch', () => {
   assert.doesNotMatch(source, /useTaskPins|setTaskPinned|TaskPinSnapshot|onSetPinned|pinPending/)
   assert.match(source, /const pinnedSessionIds = useWorkspaces\(state => state\.pinnedSessionIds\)/)

@@ -38,6 +38,7 @@ test('declares compatibility seats including native panel actions in order', () 
   assert.deepEqual([...SIDEBAR_CHILD_SLOTS], [
     'sidebar.brand.mark',
     'sidebar.brand.name',
+    'sidebar.toggle.badge',
     'sidebar.panellist',
     'sidebar.panellist.actions',
     'sidebar.workspaces',

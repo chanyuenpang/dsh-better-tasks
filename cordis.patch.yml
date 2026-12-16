@@ -1,6 +1,7 @@
 # Removable fork layer. The six fork payloads are installed as profile dependencies from the
 # better-tasks fork library release (see README); this patch disables the app's own rows and
-# mounts the forks by their native package names, which the profile resolves at its root.
+# selects the exact fork entry files. In DSH 0.3 bare names select web-app dependencies.
+# Paths are relative to this patch in node_modules/@veewo/dsh-better-tasks/ (before realpath).
 - id: ui-layout
   disabled: true
 - id: ui-sidebar
@@ -17,16 +18,16 @@
   disabled: true
 - insert:
     - id: ui-layout-dbt
-      name: '@deepseek-ai/dsh-client-ui-layout'
+      name: '../../@deepseek-ai/dsh-client-ui-layout/lib/index.js'
     - id: ui-workspace-dbt
-      name: '@deepseek-ai/dsh-client-ui-workspace'
+      name: '../../@deepseek-ai/dsh-client-ui-workspace/lib/index.js'
     - id: ui-user-questions-dbt
-      name: '@deepseek-ai/dsh-client-ui-user-questions'
+      name: '../../@deepseek-ai/dsh-client-ui-user-questions/lib/index.js'
     - id: ui-input-trigger
-      name: '@deepseek-ai/dsh-client-ui-input-trigger'
+      name: '../../@deepseek-ai/dsh-client-ui-input-trigger/lib/index.js'
     - id: ui-commands
-      name: '@deepseek-ai/dsh-client-ui-commands'
+      name: '../../@deepseek-ai/dsh-client-ui-commands/lib/index.js'
     - id: ui-conversation
-      name: '@deepseek-ai/dsh-client-ui-conversation'
+      name: '../../@deepseek-ai/dsh-client-ui-conversation/lib/index.js'
     - id: better-tasks-ui
       name: '@veewo/dsh-better-tasks'

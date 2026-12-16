@@ -113,5 +113,5 @@ test('order failure is explicit and cannot roll back confirmed native membership
  f.request=(method,body)=>method==='POST'?{response:{ok:false,status:500},payload:{message:'disk unavailable'}}:f.respond(method,body)
  await assert.rejects(f.client.pinCreated('new'),/disk unavailable/)
  assert.ok(f.ids().includes('new'));assert.deepEqual(f.calls,[])
- assert.equal(f.client.source.getSnapshot().error,'disk unavailable');f.off()
+ assert.equal(f.client.source.getSnapshot().error,null);f.off()
 })

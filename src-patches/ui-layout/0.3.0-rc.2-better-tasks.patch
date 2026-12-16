@@ -1,0 +1,278 @@
+===================================================================
+--- a/packages/client/ui-layout/src/client/AppFrame.tsx
++++ b/packages/client/ui-layout/src/client/AppFrame.tsx
+@@ -19,9 +19,10 @@
+ import type {
+   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
+ } from '@deepseek-ai/dsh-client-ui-slots/client'
+-import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from './columns.ts'
++import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_COLLAPSED, SIDEBAR_DRAWER_BREAKPOINT } from './columns.ts'
+ import { DocumentTitle } from './DocumentTitle.tsx'
+ import type { createLayoutStore } from './stores.ts'
++import { currentSidebarPreference } from './stores.ts'
+ import css from './AppFrame.module.css'
+ 
+ /** Browser posture and sidebar occupancy supplied by the root registration. */
+@@ -201,7 +202,7 @@
+   }
+   const sidebarPreference = sidebarCollapsed
+     ? 0
+-    : layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : layoutInfo.sidebar
++    : layoutInfo.sidebar === 0 ? currentSidebarPreference() : layoutInfo.sidebar
+   const rightbarPreference = layoutInfo.rightbar ?? viewport * RIGHTBAR_DEFAULT_RATIO
+   // Desktop reopen controls occupy the frame's shell.leading seat (macOS) or
+   // the Windows caption row; neither platform keeps an icon rail.
+@@ -271,8 +272,12 @@
+     }
+   }, [animating])
+   const onDragEnd = useCallback(() => { setDragging(false) }, [])
+-  const onSidebarStart = useCallback(() => { sidebarBase.current = colsRef.current.sidebar; setDragging(true) }, [])
++  const sidebarMoved = useRef(false)
++  const onSidebarStart = useCallback(() => { sidebarBase.current = colsRef.current.sidebar; sidebarMoved.current = false; setDragging(true) }, [])
+   const onSidebarDrag = useCallback((dx: number) => {
++    // A click on a constrained edge is not a new width preference.
++    if (dx !== 0) sidebarMoved.current = true
++    if (!sidebarMoved.current) return
+     actions.setSidebar(sidebarBase.current + dx)
+   }, [actions])
+   const onRightbarStart = useCallback(() => { rightbarBase.current = rightbarWidth.current; setDragging(true) }, [])
+@@ -289,7 +294,7 @@
+   // the discrete decisions (track present, collapse state) and the drag base.
+   const rightbarMax = cols.rightbar === 0 ? 0 : clampWidth(rightbarPreference, RIGHTBAR_MIN, viewport * RIGHTBAR_MAX_RATIO)
+   const sidebarWidth = drawer
+-    ? Math.min(layoutInfo.sidebar || SIDEBAR_DEFAULT, Math.max(0, viewport - 48))
++    ? Math.min(layoutInfo.sidebar || currentSidebarPreference(), Math.max(0, viewport - 48))
+     : cols.sidebar
+   const sidebarAnimating = animateTracks && !dragging
+   const sidebar = useMemo(() => renderSlot('sidebar', {
+===================================================================
+--- a/packages/client/ui-layout/src/client/columns.ts
++++ b/packages/client/ui-layout/src/client/columns.ts
+@@ -11,8 +11,11 @@
+ export const CENTER_MIN = 400
+ /** Sidebar drag clamp floor. */
+ export const SIDEBAR_MIN = 264
+-/** Sidebar drag clamp ceiling. */
+-export const SIDEBAR_MAX = 420
++/**
++ * Sidebar drag clamp ceiling floor: the effective ceiling is the larger of this
++ * and half the viewport, so a wide frame may spend its space on the sidebar.
++ */
++export const SIDEBAR_MAX = 840
+ /** Sidebar width before any user drag. */
+ export const SIDEBAR_DEFAULT = 280
+ /** Closed-sidebar rail: a 24px icon column between 16px horizontal paddings. */
+@@ -42,6 +45,15 @@
+ }
+ 
+ /**
++ * Effective sidebar ceiling for one frame.
++ * @param viewport - available frame width in px.
++ * @returns the larger of {@link SIDEBAR_MAX} and half the viewport.
++ */
++export function sidebarMax(viewport: number): number {
++  return Math.max(SIDEBAR_MAX, viewport * 0.5)
++}
++
++/**
+  * Solve the three column widths for one viewport frame.
+  * @param viewport - available frame width in px.
+  * @param sidebar - sidebar width preference in px (0 = closed).
+@@ -55,7 +67,13 @@
+ export function computeColumns(
+   viewport: number, sidebar: number, rightbar: number, collapsedWidth = SIDEBAR_COLLAPSED, centeredSidebar = false,
+ ): Columns {
+-  const s = sidebar === 0 ? collapsedWidth : centeredSidebar ? viewport / 2 : clampWidth(sidebar, SIDEBAR_MIN, SIDEBAR_MAX)
++  const preferredSidebar = sidebar === 0 ? collapsedWidth : centeredSidebar ? viewport / 2 : clampWidth(sidebar, SIDEBAR_MIN, sidebarMax(viewport))
++  // A widened task sidebar must not make a feasible right panel impossible.
++  // Concede display width only; closing the right panel restores saved intent.
++  const sidebarBudget = Math.max(SIDEBAR_MIN, viewport - CENTER_MIN - RIGHTBAR_MIN)
++  const s = rightbar > 0 && sidebar !== 0
++    ? Math.min(preferredSidebar, sidebarBudget)
++    : preferredSidebar
+   const available = viewport - s - CENTER_MIN
+   const r = rightbar === 0 || available < RIGHTBAR_MIN
+     ? 0
+===================================================================
+--- a/packages/client/ui-layout/src/client/index.ts
++++ b/packages/client/ui-layout/src/client/index.ts
+@@ -18,6 +18,7 @@
+ import type { PanelInfo } from './service.ts'
+ import { AppFrame } from './AppFrame.tsx'
+ import type { AppFrameInjected } from './AppFrame.tsx'
++import { withRegionBoundary } from './region-boundary.tsx'
+ import { createLayoutStore, LAYOUT_WIDTHS_STORAGE_KEY, saveLayoutWidths } from './stores.ts'
+ import { LayoutController } from './service.ts'
+ import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
+@@ -215,7 +216,7 @@
+       },
+       store,
+       inject: (): AppFrameInjected => ({ hooks: { foldedLandscape, sidebarOccupied } }),
+-    }, AppFrame)
++    }, withRegionBoundary('root', AppFrame))
+     const disposeShortcut = ctx.shortcuts.register({
+       id: 'sidebar.left.toggle' as ShortcutCommandId, label: () => t('toggle'), aliases: ['sidebar', 'toggle left sidebar'],
+       defaults: {
+===================================================================
+--- a/packages/client/ui-layout/src/client/region-boundary.tsx
++++ b/packages/client/ui-layout/src/client/region-boundary.tsx
+@@ -13,11 +13,11 @@
+ /** Stamped at build time by scripts/build-forks-from-source.mjs. */
+ const BUILD_REVISION = '__BUILD_REVISION__'
+ 
+-export function withRegionBoundary(
++export function withRegionBoundary<Props extends object>(
+   region: string,
+-  Inner: ComponentType<any>,
+-): ComponentType<any> {
+-  return class RegionBoundary extends Component<Record<string, unknown>, { failed: boolean }> {
++  Inner: ComponentType<Props>,
++): (props: Props) => ReactNode {
++  class RegionBoundary extends Component<Props, { failed: boolean }> {
+     override state: { failed: boolean } = { failed: false }
+ 
+     static getDerivedStateFromError(): { failed: boolean } {
+@@ -45,4 +45,6 @@
+       return createElement(Inner, this.props)
+     }
+   }
++  // DSH 0.3 slot components must be callable; mount the class inside React.
++  return props => createElement(RegionBoundary, props)
+ }
+===================================================================
+--- a/packages/client/ui-layout/src/client/stores.ts
++++ b/packages/client/ui-layout/src/client/stores.ts
+@@ -7,13 +7,54 @@
+ import type { MainPanelId } from './service.ts'
+ import {
+   clampWidth, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN,
+-  SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT, SIDEBAR_MAX, SIDEBAR_MIN,
++  SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT, SIDEBAR_MIN, sidebarMax,
+ } from './columns.ts'
+ 
+ /** localStorage key of the saved sidebar and right panel widths. */
+ export const LAYOUT_WIDTHS_STORAGE_KEY = 'dsh.layout.widths'
+ 
++/** Storage key holding the last positive sidebar width across collapse and refresh. */
++const SIDEBAR_WIDTH_STORAGE_KEY = 'dsh-better-tasks.layout.sidebar-width.v1'
++
+ /**
++ * Read the persisted sidebar width.
++ * @returns the stored intent normalized to the static minimum and integer pixels,
++ *   or the contract default; frame constraints belong to presentation, not restore.
++ */
++export function readSidebarWidthPreference(fallback = SIDEBAR_DEFAULT): number {
++  try {
++    const stored = Number.parseFloat(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY) ?? '')
++    return Number.isFinite(stored)
++      ? Math.max(SIDEBAR_MIN, Math.round(stored))
++      : fallback
++  } catch {
++    return fallback
++  }
++}
++
++/**
++ * Persist the sidebar width. Failures are non-fatal: a blocked storage medium
++ * only costs the preference across reloads, never the drag itself.
++ * @param px - the clamped width to remember.
++ */
++function writeSidebarWidthPreference(px: number): void {
++  try {
++    localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(px))
++  } catch {}
++}
++
++/**
++ * Last positive sidebar width, shared by the store and the frame. Opening from
++ * closed, re-expanding past the breakpoint, and the first render all restore it.
++ */
++let sidebarExpandedPreference = readSidebarWidthPreference()
++
++/** The width a reopen restores. */
++export function currentSidebarPreference(): number {
++  return sidebarExpandedPreference
++}
++
++/**
+  * Layout preferences. Only the sidebar and right panel widths survive a
+  * reload; responsive concessions never rewrite widths, and the right panel's
+  * expanded state belongs to its occupant.
+@@ -82,37 +123,35 @@
+ }
+ 
+ /**
+- * Restore saved widths into their drag ranges. A missing or invalid member
+- * keeps its default. A saved closed sidebar (0) restores the default width,
+- * as reopening does; the right panel's 70% ceiling applies against the frame
+- * at render time.
++ * Restore preferred widths without applying the current frame ceiling.
+  */
+ function restoreWidths(saved: unknown): LayoutWidths {
+   const sidebar = savedWidth(saved, 'sidebar')
+   const rightbar = savedWidth(saved, 'rightbar')
+   return {
+-    sidebar: sidebar === undefined || sidebar <= 0 ? SIDEBAR_DEFAULT : clampWidth(sidebar, SIDEBAR_MIN, SIDEBAR_MAX),
++    sidebar: sidebar === undefined || sidebar <= 0 ? SIDEBAR_DEFAULT : Math.max(SIDEBAR_MIN, Math.round(sidebar)),
+     rightbar: rightbar === undefined ? null : Math.max(RIGHTBAR_MIN, Math.round(rightbar)),
+   }
+ }
+ 
+ /**
+- * Create the layout panel store handle. For the sidebar the preference IS the
+- * width, so closing it forgets its drag width — reopening restores the contract
+- * default. The right panel initializes at 45% of the frame on first opening
+- * and keeps that px preference across resizes and close. Drag writes clamp to
+- * the current frame's range. Narrow sidebar toggles change only the expansion
+- * override; opening the right panel clears that override.
+- * @param saved - widths previously written by {@link saveLayoutWidths}, unvalidated; omitted starts from the defaults.
++ * Create the layout panel store handle. The sidebar persists its last positive
++ * width in this layout owner, so closing preserves it and reopening or refreshing
++ * restores the clamped preference. The right panel initializes at 45% of the
++ * frame on first opening and keeps that px preference across resizes and close.
++ * Drag writes clamp to the current frame's range. Narrow sidebar toggles change
++ * only the expansion override; opening the right panel clears that override.
++ * @param saved - Native width snapshot, used when no Better Tasks preference exists.
+  * @returns the store handle (spec + type + identity + factory in one).
+  */
+ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutState, LayoutActions>  {
+   const widths = restoreWidths(saved)
++  sidebarExpandedPreference = readSidebarWidthPreference(widths.sidebar)
+   const handle = defineStore({
+     init: (): LayoutState => ({
+       panelInfo: { activePanelId: null },
+       layoutInfo: {
+-        sidebar: widths.sidebar,
++        sidebar: sidebarExpandedPreference,
+         viewportWidth: window.innerWidth,
+         narrowExpanded: false,
+         rightbar: widths.rightbar,
+@@ -134,14 +173,17 @@
+       },
+       setSidebar: (d, px: number) => {
+         d.layoutInfo.rightbarInstant = false
+-        d.layoutInfo.sidebar = clampWidth(px, SIDEBAR_MIN, SIDEBAR_MAX)
++        const width = clampWidth(px, SIDEBAR_MIN, sidebarMax(d.layoutInfo.viewportWidth))
++        d.layoutInfo.sidebar = width
++        sidebarExpandedPreference = width
++        writeSidebarWidthPreference(width)
+       },
+       // Narrow toggles flip only the override: the width preference survives
+       // untouched, so re-widening restores the pre-squeeze layout.
+       toggleSidebar: (d) => {
+         d.layoutInfo.rightbarInstant = false
+         if (d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE) d.layoutInfo.narrowExpanded = !d.layoutInfo.narrowExpanded
+-        else d.layoutInfo.sidebar = d.layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : 0
++        else d.layoutInfo.sidebar = d.layoutInfo.sidebar === 0 ? sidebarExpandedPreference : 0
+       },
+       // Crossing the breakpoint in either direction drops the override: the
+       // narrow default is auto-collapsed, the wide state is the preference.
+@@ -197,7 +239,7 @@
+     const next = instance.getSnapshot().layoutInfo
+     // Filling null with the first-open default is not a resize.
+     const resized = rightbar !== null && next.rightbar !== rightbar
+-    const widths = { sidebar: next.sidebar, rightbar: resized ? next.rightbar : saved.rightbar }
++    const widths = { sidebar: next.sidebar || saved.sidebar, rightbar: resized ? next.rightbar : saved.rightbar }
+     rightbar = next.rightbar
+     if (widths.sidebar === saved.sidebar && widths.rightbar === saved.rightbar) return
+     saved = widths

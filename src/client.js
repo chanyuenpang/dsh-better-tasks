@@ -168,6 +168,7 @@ const dictionaries = {
     'tasks.expandInput': '展开续行输入栏',
     'tasks.collapseInput': '收起续行输入栏',
     'tasks.goalResumeWarning': '消息已发送，但 Goal 恢复失败',
+    'tasks.dismissWarning': '关闭提醒',
     'tasks.send': '发送',
     'tasks.add': '添加',
     'tasks.skillSearch': '搜索技能',
@@ -273,6 +274,7 @@ const dictionaries = {
     'tasks.expandInput': 'Expand follow-up input',
     'tasks.collapseInput': 'Collapse follow-up input',
     'tasks.goalResumeWarning': 'Message sent, but Goal resume failed',
+    'tasks.dismissWarning': 'Dismiss notice',
     'tasks.send': 'Send',
     'tasks.add': 'Add',
     'tasks.skillSearch': 'Search skills',
@@ -343,7 +345,7 @@ export const SIDEBAR_LAYOUT = Object.freeze({
 })
 
 const css = `
-.dbt-sidebar{--dbt-pad:12px;--dbt-nav-target:${SIDEBAR_LAYOUT.iconTarget}px;--dbt-rail-target:${SIDEBAR_LAYOUT.railTarget}px;--dbt-nav-gap:${SIDEBAR_LAYOUT.navigationGap}px;--dbt-nav-rows:${SIDEBAR_LAYOUT.maxNavigationRows};--dbt-new-height:${SIDEBAR_LAYOUT.newSessionHeight}px;--dbt-new-font:${SIDEBAR_LAYOUT.newSessionFontSize}px;--dbt-new-line-height:${SIDEBAR_LAYOUT.newSessionLineHeight}px;--dbt-unpin-target:${SIDEBAR_LAYOUT.unpinTarget}px;box-sizing:border-box;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px var(--dbt-pad);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);overflow:hidden}
+.dbt-sidebar{--dbt-pad:12px;--dsh-sidebar-inline-padding:8px;--dsh-sidebar-row-padding:12px;--dsh-sidebar-label-gap:6px;--dsh-sidebar-paint-inset:3px;--dbt-nav-target:${SIDEBAR_LAYOUT.iconTarget}px;--dbt-rail-target:${SIDEBAR_LAYOUT.railTarget}px;--dbt-nav-gap:${SIDEBAR_LAYOUT.navigationGap}px;--dbt-nav-rows:${SIDEBAR_LAYOUT.maxNavigationRows};--dbt-new-height:${SIDEBAR_LAYOUT.newSessionHeight}px;--dbt-new-font:${SIDEBAR_LAYOUT.newSessionFontSize}px;--dbt-new-line-height:${SIDEBAR_LAYOUT.newSessionLineHeight}px;--dbt-unpin-target:${SIDEBAR_LAYOUT.unpinTarget}px;box-sizing:border-box;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px var(--dbt-pad);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);overflow:hidden}
 .dbt-sidebar[data-wide="false"]{--dbt-pad:8px;align-items:center;padding-inline:8px}
 .dbt-brand-row{width:100%;height:32px;display:flex;align-items:center;gap:6px;flex:none}
 .dbt-brand,.dbt-icon-button,.dbt-new-session,.dbt-panel-row{border:0;font:inherit;color:inherit;cursor:pointer}
@@ -394,6 +396,10 @@ html[data-platform="darwin"] .dbt-new-session:hover{background:var(--dsw-specifi
 .dbt-panel-row[aria-current="page"]{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-brand-primary)}
 .dbt-panel-glyph{display:inline-flex;align-items:center;justify-content:center}
 .dbt-panel-entry{position:relative;display:inline-flex;flex:none}
+.dbt-toggle{position:relative}
+.dbt-panel-trailing{position:absolute;inset-inline-end:0;top:0;display:inline-flex;pointer-events:none}
+.dbt-panel-entry:has(.dbt-panel-unpin):is(:hover,:focus-within) .dbt-panel-trailing{opacity:0}
+.dbt-region-panel[data-view="native"]{container-type:size}
 .dbt-panel-unpin{position:absolute;top:-3px;right:-3px;z-index:1;width:var(--dbt-unpin-target);height:var(--dbt-unpin-target);border:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);cursor:pointer;opacity:0;pointer-events:none}
 .dbt-panel-entry:is(:hover,:focus-within) .dbt-panel-unpin{opacity:1;pointer-events:auto}
 .dbt-panel-unpin:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}
@@ -506,6 +512,10 @@ html[data-platform="darwin"] .dbt-new-session:hover{background:var(--dsw-specifi
 .dbt-todo-glyph{display:grid;place-items:center;flex:none;width:16px;height:16px}
 .dbt-task-empty,.dbt-task-warning{padding:10px;border-radius:9px;font-size:11px;color:var(--dsw-alias-label-tertiary);background:var(--dsw-alias-bg-layer-2)}
 .dbt-task-warning{padding:6px 8px;color:var(--dsw-alias-warning,#a26900)}
+.dbt-action-warning{display:flex;align-items:flex-start;gap:8px}
+.dbt-action-warning-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.dbt-action-warning-close{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;color:inherit;background:transparent;font:inherit;font-size:16px;cursor:pointer}
+.dbt-action-warning-close:hover,.dbt-action-warning-close:focus-visible{background:color-mix(in srgb,currentColor 12%,transparent)}
 .dbt-dialog-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:color-mix(in srgb,#000 38%,transparent);padding:20px}
 .dbt-dialog{width:min(680px,92vw);max-height:min(720px,90vh);overflow:auto;border-radius:14px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);box-shadow:0 18px 60px rgba(0,0,0,.28);padding:18px;display:flex;flex-direction:column;gap:12px}
 .dbt-dialog h2{font-size:16px;margin:0}
@@ -528,7 +538,7 @@ html[data-platform="darwin"] .dbt-new-session:hover{background:var(--dsw-specifi
 .dbt-settings-font-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.dbt-settings-font-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.dbt-settings-font-option{height:32px;border:0;border-radius:7px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);cursor:pointer;font-variant-numeric:tabular-nums}.dbt-settings-font-option[aria-pressed="true"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-brand-primary);font-weight:650}.dbt-settings-font-option:disabled{cursor:default;opacity:.5}.dbt-settings-font-value{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
 .dbt-settings-switch-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:30px}.dbt-settings-switch{position:relative;width:38px;height:22px;flex:none;border:0;border-radius:999px;background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-interactive-bg-hover));cursor:pointer;padding:0}.dbt-settings-switch:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-static-white,#fff);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .14s ease}.dbt-settings-switch[aria-checked="true"]{background:var(--dsw-alias-brand-primary)}.dbt-settings-switch[aria-checked="true"]:after{transform:translateX(16px)}.dbt-settings-switch:disabled{cursor:default;opacity:.5}
 .dbt-settings-segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;border-radius:9px;background:var(--dsw-alias-bg-layer-2)}.dbt-settings-segments[data-options="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}.dbt-settings-segment{height:32px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}.dbt-settings-segment[aria-pressed="true"]{background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);box-shadow:0 1px 3px rgba(0,0,0,.12)}.dbt-settings-segment:disabled{cursor:default;opacity:.5}
-.dbt-settings-status{border-radius:8px;padding:8px 10px;font-size:12px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}.dbt-settings-status[data-error="true"]{color:var(--dsw-alias-error,#d14343)}
+.dbt-settings-status{border-radius:8px;padding:8px 10px;font-size:12px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}
 @media (prefers-reduced-motion:no-preference){.dbt-sidebar,.dbt-panel-row,.dbt-icon-button,.dbt-task-card{transition:background-color .15s ease,color .15s ease,border-color .15s ease}}
 `
 
@@ -544,6 +554,33 @@ function createSnapshotStore(initial) {
     set(next) {
       snapshot = next
       for (const listener of listeners) listener()
+    },
+  }
+}
+
+// The lifetime belongs to the reporting surface, not to a sidebar tab or render.
+export function createActionNoticeStore({ schedule = setTimeout, cancel = clearTimeout } = {}) {
+  const source = createSnapshotStore(null)
+  let timer, active = true
+  const dismiss = (notice = source.getSnapshot()) => {
+    if (notice === null || source.getSnapshot() !== notice) return
+    cancel(timer)
+    source.set(null)
+  }
+  return {
+    source, dismiss,
+    show(value, level = 'error') {
+      if (!active) return
+      const text = String(value?.message ?? value)
+      if (text.trim() === '') return
+      const notice = Object.freeze({ text, level })
+      if (source.getSnapshot() !== null) cancel(timer)
+      timer = schedule(() => dismiss(notice), 8000)
+      source.set(notice)
+    },
+    attach() {
+      active = true
+      return () => { active = false; dismiss() }
     },
   }
 }
@@ -564,6 +601,10 @@ export function createPanelLauncherPins() {
 
 export function SidebarPanelIcon({ id, size, active, renderSlot }) {
   return renderSlot('sidebar.panellist', { size, active }, { only: id })
+}
+
+export function SidebarPanelTrailing({ id, wide, active, renderSlot }) {
+  return renderSlot('sidebar.panellist.trailing', { wide, active }, { only: id })
 }
 
 function resolveLabel(label, fallback) {
@@ -825,7 +866,7 @@ function useProjectAppearanceSnapshot() {
 }
 
 function renderCatalogIcon(icon, size = 18) {
-  if (icon === undefined) return element(requireModule('@deepseek-ai/dsh-client-ui-primitives').IconFolderCloseRegular, { size })
+  if (icon === undefined) return element(requireModule('@deepseek-ai/dsh-client-ui-primitives/client').IconFolderCloseRegular, { size })
   return element('svg', {
     viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor',
     strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true',
@@ -835,7 +876,7 @@ function renderCatalogIcon(icon, size = 18) {
 /** Resolve verified 0.2 Regular exports lazily; never draw approximate replacement glyphs. */
 function nativeIcon(exportName, defaultSize = 14) {
   return function NativeIcon({ size = defaultSize, ...rest }) {
-    const Icon = requireModule('@deepseek-ai/dsh-client-ui-primitives')[exportName]
+    const Icon = requireModule('@deepseek-ai/dsh-client-ui-primitives/client')[exportName]
     return element(Icon, { size, ...rest })
   }
 }
@@ -848,7 +889,7 @@ const IconGoalOutlineRegular = nativeIcon('IconGoalOutlineRegular')
 const IconSparkleRegular = nativeIcon('IconSparkleRegular')
 
 function renderOfficialPinIcon(size = 14) {
-  const { IconPinFillRegular } = requireModule('@deepseek-ai/dsh-client-ui-primitives')
+  const { IconPinFillRegular } = requireModule('@deepseek-ai/dsh-client-ui-primitives/client')
   return element(IconPinFillRegular, { size })
 }
 
@@ -858,14 +899,14 @@ function AppearanceDialog({ workspace, appearance, appearanceState, onClose, t }
   const [iconKey, setIconKey] = React.useState(appearance?.iconKey ?? 'folder')
   const [colorKey, setColorKey] = React.useState(appearance?.colorKey ?? 'blue')
   const [busy, setBusy] = React.useState(false)
-  const [error, setError] = React.useState('')
+  const notices = useActionNoticeStore()
   const colors = appearanceState.colorKeys.length > 0 ? appearanceState.colorKeys : Object.keys(COLOR_HEX)
   const needle = query.trim().toLowerCase()
   const icons = appearanceState.icons.filter((icon) => needle === '' || String(icon.label ?? icon.key).toLowerCase().includes(needle)).slice(0, 160)
 
   const save = async () => {
     setBusy(true)
-    setError('')
+    notices.dismiss()
     try {
       const response = await fetch('/api/project-appearance', {
         method: 'PUT',
@@ -876,7 +917,7 @@ function AppearanceDialog({ workspace, appearance, appearanceState, onClose, t }
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('project-appearance-changed'))
       onClose()
     } catch (cause) {
-      setError(String(cause?.message ?? cause))
+      notices.show(cause)
       setBusy(false)
     }
   }
@@ -909,7 +950,7 @@ function AppearanceDialog({ workspace, appearance, appearanceState, onClose, t }
         'aria-label': key,
         onClick: () => setColorKey(key),
       }))),
-      error !== '' ? element('div', { className: 'dbt-task-warning', role: 'alert' }, error) : null,
+      element(ActionNotice, { notices, t }),
       element('div', { className: 'dbt-dialog-actions' },
         element('button', { type: 'button', onClick: onClose, disabled: busy }, t('tasks.cancel')),
         element('button', { type: 'button', className: 'dbt-dialog-save', onClick: save, disabled: busy || icons.length === 0 }, t('tasks.save')))))
@@ -934,14 +975,30 @@ export function taskContinuePlaceholder(draft, focused, defaultText) {
   return !focused && draft === '' ? defaultText : ''
 }
 
-function TaskContinueInput({ sessionId, active, createTaskInput, onWarning, t }) {
+function useActionNoticeStore() {
+  const React = requireModule('react')
+  const [notices] = React.useState(createActionNoticeStore)
+  React.useEffect(() => notices.attach(), [notices])
+  return notices
+}
+
+function ActionNotice({ notices, t }) {
+  const React = requireModule('react')
+  const notice = React.useSyncExternalStore(notices.source.subscribe, notices.source.getSnapshot)
+  if (notice === null) return null
+  const label = t('tasks.dismissWarning')
+  return element('div', { className: 'dbt-task-warning dbt-action-warning' },
+    element('div', { className: 'dbt-action-warning-text', role: notice.level === 'error' ? 'alert' : 'status' }, notice.text),
+    element('button', { type: 'button', className: 'dbt-action-warning-close', title: label, 'aria-label': label,
+      onClick: () => notices.dismiss(notice) }, '×'))
+}
+
+function TaskContinueInput({ sessionId, active, createTaskInput, t }) {
   const React = requireModule('react')
   const [activated, setActivated] = React.useState(active)
   const [surface, setSurface] = React.useState(null)
   const [error, setError] = React.useState('')
   const [attempt, setAttempt] = React.useState(0)
-  const warning = React.useRef(onWarning)
-  warning.current = onWarning
   // Hidden, never-opened cards must not open/retain every background Session.
   React.useEffect(() => { if (active) setActivated(true) }, [active])
   React.useEffect(() => {
@@ -952,7 +1009,6 @@ function TaskContinueInput({ sessionId, active, createTaskInput, onWarning, t })
     setError('')
     Promise.resolve().then(() => createTaskInput(sessionId, {
       signal: controller.signal,
-      onWarning: (text) => warning.current?.(text),
     })).then((handle) => {
       owned = handle
       if (controller.signal.aborted) handle.dispose()
@@ -1009,7 +1065,7 @@ function TaskQuestionCard({ target, createTaskQuestion, fontSize, revealQuestion
   const fallback = () => typeof target.callId === 'string' && canRevealQuestion()
     ? element('button', { type: 'button', className: 'dbt-task-answer', onClick: event => {
       event.stopPropagation()
-      if (revealQuestion(target.sessionId, target.callId) === false) setError(t('tasks.answerFailed'))
+      revealQuestion(target.sessionId, target.callId)
     } }, t('tasks.answer')) : null
   if (handle !== null) return element(TaskQuestionView, { handle, fontSize, fallback, t, retry: () => setAttempt(value => value + 1) })
   if (error === '') return element('div', { role: 'status', className: 'dbt-question-notice' }, t('tasks.questionLoading'))
@@ -1030,10 +1086,10 @@ function TaskQuestionView({ handle, fontSize, fallback, t, retry }) {
 
 function TaskActionDialog({ action, onClose, onSubmit, t }) {
   const React = requireModule('react')
-  const { Modal, Button } = requireModule('@deepseek-ai/dsh-client-ui-primitives')
+  const { Modal, Button } = requireModule('@deepseek-ai/dsh-client-ui-primitives/client')
   const [draft, setDraft] = React.useState(action.title)
   const [busy, setBusy] = React.useState(false)
-  const [error, setError] = React.useState('')
+  const notices = useActionNoticeStore()
   const composing = React.useRef(false)
   const selectRenameInput = React.useCallback((node) => {
     if (node === null) return
@@ -1044,9 +1100,9 @@ function TaskActionDialog({ action, onClose, onSubmit, t }) {
   const submit = async () => {
     if (busy || draft.trim() === '') return
     setBusy(true)
-    setError('')
+    notices.dismiss()
     try { await onSubmit(action, draft); onClose() }
-    catch (cause) { setError(String(cause?.message ?? cause)); setBusy(false) }
+    catch (cause) { notices.show(cause); setBusy(false) }
   }
   const inputProps = {
     className: 'dbt-action-input dbt-rename-input',
@@ -1054,7 +1110,7 @@ function TaskActionDialog({ action, onClose, onSubmit, t }) {
     'aria-label': t('tasks.rename'),
     ref: selectRenameInput,
     disabled: busy,
-    onChange: (event) => { setDraft(event.target.value); setError('') },
+    onChange: (event) => { setDraft(event.target.value); notices.dismiss() },
     onCompositionStart: () => { composing.current = true },
     onCompositionEnd: () => { composing.current = false },
     onKeyDown: (event) => {
@@ -1074,7 +1130,7 @@ function TaskActionDialog({ action, onClose, onSubmit, t }) {
       element(Button, { variant: 'primary', disabled: busy || draft.trim() === '', onClick: submit }, t('tasks.renameAction'))),
   },
   element('input', inputProps),
-  error === '' ? null : element('div', { className: 'dbt-task-warning', role: 'alert' }, error))
+  element(ActionNotice, { notices, t }))
 }
 
 export function shouldToggleFinalInput(target) {
@@ -1195,7 +1251,7 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
     MarkdownText,
     StateDot,
     relativeTime,
-  } = requireModule('@deepseek-ai/dsh-client-ui-primitives')
+  } = requireModule('@deepseek-ai/dsh-client-ui-primitives/client')
   const list = useSessions((snapshot) => snapshot)
   const panelActive = usePanelInfo((info) => info.activePanelId !== null)
   const workspaces = useWorkspaces((snapshot) => snapshot)
@@ -1243,8 +1299,6 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
     })
   })
   React.useEffect(() => () => finalClicks.current.dispose(), [])
-  const [moveError, setMoveError] = React.useState('')
-  const [actionWarning, setActionWarning] = React.useState('')
 
   const tasks = derivePinnedTasks({
     list,
@@ -1388,8 +1442,7 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
     const beforeSessionId = beforeIdForTaskDrop(taskIds, overId, half)
     setDrag(null)
     if (beforeSessionId === sessionId) return
-    setMoveError('')
-    moveTaskBefore(sessionId, beforeSessionId).catch((error) => setMoveError(String(error?.message ?? error)))
+    void moveTaskBefore(sessionId, beforeSessionId).catch(() => {}) // The operation reports through the shared notice store.
   }
 
   return element('section', {
@@ -1400,8 +1453,7 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
     appearanceState.status === 'unavailable' ? element('div', { className: 'dbt-task-warning', role: 'status' }, t('tasks.appearanceUnavailable')) : null,
     taskPins.migration === 'initializing' ? element('div', { className: 'dbt-task-warning', role: 'status' }, t('tasks.orderRestoring')) : null,
     taskPins.migration === 'running' ? element('div', { className: 'dbt-task-warning', role: 'status' }, t('tasks.pinMigration')) : null,
-    taskPins.error !== null || moveError !== '' ? element('div', { className: 'dbt-task-warning', role: 'status' }, moveError || taskPins.error) : null,
-    actionWarning === '' ? null : element('div', { className: 'dbt-task-warning', role: 'alert' }, actionWarning),
+    taskPins.error !== null ? element('div', { className: 'dbt-task-warning', role: 'status' }, taskPins.error) : null,
     tasks.length === 0 ? element('div', { className: 'dbt-task-empty' }, t('tasks.empty')) :
       element('div', {
         className: 'dbt-task-list',
@@ -1579,6 +1631,7 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
             }
             const canMove = taskPins.writable === true && !pendingMoves.has(task.id)
             if (!writeSessionReferenceDrag(event.dataTransfer, task.id, canMove)) { event.preventDefault(); return }
+            event.dataTransfer.setData('application/x-dsh-session', task.id)
             dragClickGuard.current = task.id
             setDrag(canMove ? { sessionId: task.id, overId: task.id, half: 'before' } : null)
           },
@@ -1638,10 +1691,7 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
             'aria-label': t('tasks.unpin'),
             'aria-pressed': true,
             onDragStart: (event) => event.preventDefault(),
-            onClick: () => {
-              setMoveError('')
-              unpinTask(task.id).catch((error) => setMoveError(String(error?.message ?? error)))
-            },
+            onClick: () => { void unpinTask(task.id).catch(() => {}) },
           }, renderOfficialPinIcon(14))),
         element('div', { className: 'dbt-task-projection-bar' },
           element('button', {
@@ -1689,7 +1739,6 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
           active: inputExpanded,
           createTaskInput,
           t,
-          onWarning: (warning) => setActionWarning(`${t('tasks.goalResumeWarning')}: ${warning}`),
         })),
         answerable ? element('div', {
           className: 'dbt-question-surface',
@@ -1707,11 +1756,7 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
           title: t('tasks.answerHint'),
           onClick: (event) => {
             event.stopPropagation()
-            const revealed = revealQuestion(task.id, answerCallId)
-            // `null` is "this composition has no question service" (already
-            // filtered out above); `false` is "the panel exists but would not
-            // open". Only the latter is worth telling the user about.
-            if (revealed === false) setActionWarning(t('tasks.answerFailed'))
+            revealQuestion(task.id, answerCallId)
           },
         }, t('tasks.answer'))) : null)
       }))),
@@ -1735,16 +1780,23 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
     }))
 }
 
-function SidebarRegion({ wide, collapsed, view, setView, twoColumns, preferences, toggleSidebar, renderSlot, useSessions, useWorkspaces, useSessionStatus, useTaskConnection, usePanelInfo, useTaskPins, openSession, moveTaskBefore, unpinTask, revealQuestion, canRevealQuestion, findTaskQuestion, createTaskQuestion, submitTaskAction, createTaskInput, t }) {
-  if (!wide) {
-    return renderSlot('sidebar.workspaces', { wide: false, expandSidebar: () => { if (collapsed) toggleSidebar() } })
-  }
+function SidebarRegion({ wide, collapsed, view, setView, twoColumns, preferences, actionNotices, toggleSidebar, renderSlot, useSessions, useWorkspaces, useSessionStatus, useTaskConnection, usePanelInfo, useTaskPins, openSession, moveTaskBefore, unpinTask, revealQuestion, canRevealQuestion, findTaskQuestion, createTaskQuestion, submitTaskAction, createTaskInput, t }) {
+  // Unlike the native scrolling navigation, the tabs stay fixed. Only the list scrolls.
+  const [hookContext] = requireModule('react').useState(() => {
+    const section = { bindScrollerRef: node => { section.current = node } }
+    return { useSectionScroller: () => section }
+  })
+  const workspace = () => renderSlot('sidebar.workspaces', {
+    wide, expandSidebar: () => { if (collapsed) toggleSidebar() },
+  }, { hookContext })
+  if (!wide) return workspace()
   return element('div', { className: 'dbt-region-shell' },
     element('div', { className: 'dbt-view-tabs', role: 'tablist', 'aria-label': 'Sidebar view' },
       element('button', { type: 'button', role: 'tab', className: 'dbt-view-tab', 'aria-selected': view === 'native', onClick: () => setView('native') }, t('view.native')),
       element('button', { type: 'button', role: 'tab', className: 'dbt-view-tab', 'aria-selected': view === 'tasks', onClick: () => setView('tasks') }, t('view.tasks'))),
-    element('div', { className: 'dbt-region-panel', role: 'tabpanel' },
-      view === 'native' ? renderSlot('sidebar.workspaces', { wide: true, expandSidebar: () => {} }) : element(TaskSwimlane, {
+    element('div', { className: 'dbt-region-panel', role: 'tabpanel', 'data-view': view },
+      actionNotices ? element(ActionNotice, { notices: actionNotices, t }) : null,
+      view === 'native' ? workspace() : element(TaskSwimlane, {
         useSessions,
         useWorkspaces,
         useSessionStatus, useTaskConnection,
@@ -1765,8 +1817,8 @@ function SidebarRegion({ wide, collapsed, view, setView, twoColumns, preferences
       })))
 }
 
-export function PanelRow({ panel, usePanelInfo, selectPanel, renderSlot, renderFactorySlot, canUnpin, unpinLabel, setPanelPinned }) {
-  const { Tooltip, IconPinFillRegular, focusWithoutRing } = requireModule('@deepseek-ai/dsh-client-ui-primitives')
+export function PanelRow({ panel, wide = true, usePanelInfo, selectPanel, renderSlot, renderFactorySlot, canUnpin, unpinLabel, setPanelPinned }) {
+  const { Tooltip, IconPinFillRegular, focusWithoutRing } = requireModule('@deepseek-ai/dsh-client-ui-primitives/client')
   const active = usePanelInfo((info) => info.activePanelId === panel.id)
   return element('div', { className: 'dbt-panel-entry' },
     element(Tooltip, { label: panel.label, delayMs: SIDEBAR_LAYOUT.tooltipDelayMs, side: 'bottom', portal: true,
@@ -1777,7 +1829,9 @@ export function PanelRow({ panel, usePanelInfo, selectPanel, renderSlot, renderF
       }, element('span', { className: 'dbt-panel-glyph', 'aria-hidden': 'true' },
         typeof renderFactorySlot === 'function'
           ? renderFactorySlot('sidebar.panel.icon', { id: panel.id, size: SIDEBAR_LAYOUT.iconSize, active })
-          : renderSlot('sidebar.panellist', { size: SIDEBAR_LAYOUT.iconSize, active }, { only: panel.id }))) }),
+          : renderSlot('sidebar.panellist', { size: SIDEBAR_LAYOUT.iconSize, active }, { only: panel.id })),
+      typeof renderFactorySlot === 'function' ? element('span', { className: 'dbt-panel-trailing' },
+        renderFactorySlot('sidebar.panel.trailing', { id: panel.id, wide, active })) : null) }),
     // Native More lists only UNPINNED entries. Keep a separate unpin affordance,
     // or the menu would have no way to acquire its first hidden launcher.
     canUnpin ? element(Tooltip, { label: unpinLabel, delayMs: SIDEBAR_LAYOUT.tooltipDelayMs, side: 'bottom', portal: true,
@@ -1792,7 +1846,7 @@ export function PanelRow({ panel, usePanelInfo, selectPanel, renderSlot, renderF
 
 export function PanelMoreMenu({ entries, label, onOpen, onPinnedChange, renderSlot }) {
   const React = requireModule('react')
-  const { Menu, Tooltip, IconAppsAddOutlineRegular } = requireModule('@deepseek-ai/dsh-client-ui-primitives')
+  const { Menu, Tooltip, IconAppsAddOutlineRegular } = requireModule('@deepseek-ai/dsh-client-ui-primitives/client')
   const [open, setOpen] = React.useState(false)
   const onDismiss = () => setOpen(false)
   return element(Menu, {
@@ -1867,13 +1921,13 @@ export function SidebarRootGuard(props) {
 
 /** AppFrame mounts this root-scoped chrome seat only while the macOS rail is hidden. */
 export function SidebarReopenControls({ toggleSidebar, startSession, useRemoteAccess, t }) {
-  const { Tooltip, IconPanelLeftOutlineRegular: PanelIcon, IconNewChatOutlineRegular: NewIcon } = requireModule('@deepseek-ai/dsh-client-ui-primitives')
+  const { Tooltip, IconPanelLeftOutlineRegular: PanelIcon, IconNewChatOutlineRegular: NewIcon } = requireModule('@deepseek-ai/dsh-client-ui-primitives/client')
   return element('div', { className: 'dbt-shell-leading' },
     element(Tooltip, {
       label: t('toggle.open'), delayMs: SIDEBAR_LAYOUT.tooltipDelayMs, portal: true,
       children: element('button', {
         type: 'button', className: 'dbt-icon-button',
-        'aria-label': t('toggle.open'), 'aria-expanded': false,
+        'data-sidebar-opener': '', 'aria-label': t('toggle.open'), 'aria-expanded': false,
         onClick: toggleSidebar,
       }, element(PanelIcon, { size: 16 })),
     }),
@@ -1907,6 +1961,7 @@ export function BetterSidebarRoot({
   useTaskPins,
   useTaskPreferences,
   setTaskPreference,
+  actionNotices,
   openSession,
   moveTaskBefore,
   unpinTask,
@@ -1921,7 +1976,7 @@ export function BetterSidebarRoot({
   renderFactorySlot,
 }) {
   const React = requireModule('react')
-  const { Tooltip, IconNewChatOutlineMedium, IconNewChatOutlineRegular, ShortcutKeys } = requireModule('@deepseek-ai/dsh-client-ui-primitives')
+  const { Tooltip, IconNewChatOutlineMedium, IconNewChatOutlineRegular, ShortcutKeys } = requireModule('@deepseek-ai/dsh-client-ui-primitives/client')
   const panels = usePanels((value) => value)
   const unpinned = useEntryPins?.((value) => value) ?? []
   const hasEntryActions = useEntryActions?.((value) => value) ?? false
@@ -1934,7 +1989,8 @@ export function BetterSidebarRoot({
   // localStorage value is folded in once by migrateLegacySidebarView().
   const view = preferences.sidebarView === 'tasks' ? 'tasks' : 'native'
   const setView = (next) => {
-    void Promise.resolve(setTaskPreference('sidebarView', next === 'tasks' ? 'tasks' : 'native')).catch(() => {})
+    void Promise.resolve(setTaskPreference('sidebarView', next === 'tasks' ? 'tasks' : 'native'))
+      .catch(() => actionNotices?.show(t('settings.writeFailed')))
   }
   const windowsTitlebar = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-windows-titlebar')
   const [settled, setSettled] = React.useState(collapsed)
@@ -1980,14 +2036,15 @@ export function BetterSidebarRoot({
       portal: windowsTitlebar,
       children: element('button', {
         type: 'button',
-        className: 'dbt-icon-button dbt-toggle',
+        className: 'dbt-icon-button dbt-toggle', 'data-sidebar-toggle': '',
         'aria-label': toggleLabel,
         'aria-expanded': !collapsed,
         onClick: toggleSidebar,
       },
       !wide && !windowsTitlebar ? element('span', { className: 'dbt-rail-mark', 'aria-hidden': 'true' },
         renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: element('span', null, '◆') })) : null,
-      element(IconPanelLeftOutlineRegular, { className: 'dbt-panel-icon', size: wide || windowsTitlebar ? 16 : 18 }))
+      element(IconPanelLeftOutlineRegular, { className: 'dbt-panel-icon', size: wide || windowsTitlebar ? 16 : 18 }),
+      !wide ? renderSlot('sidebar.toggle.badge', {}) : null)
     })), 
   // rc.3 HOC: owner content is an option, not an owner prop or a fallback.
   // The renderer keeps this button when no optional action is registered.
@@ -2008,7 +2065,7 @@ export function BetterSidebarRoot({
   }) })) : null,
   panels.length > 0 ? element('nav', { className: 'dbt-panel-list', 'aria-label': t('panels.label') },
     ...panels.filter(panel => panel.id === 'plugins' || !hasEntryActions || !unpinned.includes(panel.id)).map((panel) => element(PanelRow, {
-      key: panel.id, panel, usePanelInfo, selectPanel, renderSlot, setPanelPinned,
+      key: panel.id, panel, wide, usePanelInfo, selectPanel, renderSlot, setPanelPinned,
       canUnpin: hasEntryActions && panel.id !== 'plugins', unpinLabel: t('panels.unpin', { name: panel.label }),
       renderFactorySlot: nativePanelIcons ? renderFactorySlot : undefined,
     })),
@@ -2027,6 +2084,7 @@ export function BetterSidebarRoot({
       setView,
       twoColumns,
       preferences,
+      actionNotices,
       toggleSidebar,
       renderSlot,
       useSessions,
@@ -2056,17 +2114,17 @@ function TaskSettingsSection({ useTaskPreferences, setTaskPreference, t }) {
   const snapshot = useTaskPreferences((value) => value)
   const [draft, setDraft] = React.useState(snapshot.value)
   const [pending, setPending] = React.useState(false)
-  const [failed, setFailed] = React.useState(false)
+  const notices = useActionNoticeStore()
   React.useEffect(() => setDraft(snapshot.value), [snapshot.value])
   const writable = snapshot.status === 'ready' && snapshot.writable && !pending
   const update = (field, value) => {
     if (!writable) return
     setDraft((current) => ({ ...current, [field]: value }))
-    setFailed(false)
+    notices.dismiss()
     setPending(true)
     Promise.resolve(setTaskPreference(field, value)).catch(() => {
       setDraft(snapshot.value)
-      setFailed(true)
+      notices.show(t('settings.writeFailed'))
     }).finally(() => setPending(false))
   }
   const switchRow = (field, label) => element('div', { className: 'dbt-settings-switch-row', key: field },
@@ -2080,20 +2138,15 @@ function TaskSettingsSection({ useTaskPreferences, setTaskPreference, t }) {
       disabled: !writable,
       onClick: () => update(field, !draft[field]),
     }))
-  const status = failed
-    ? element('div', { className: 'dbt-settings-status', 'data-error': true }, t('settings.writeFailed'))
-    : snapshot.status === 'loading'
-      ? element('div', { className: 'dbt-settings-status' }, t('settings.loading'))
-      : snapshot.status === 'unavailable'
-        ? element('div', { className: 'dbt-settings-status' }, t('settings.unavailable'))
-      : snapshot.status === 'ready' && !snapshot.writable
-        ? element('div', { className: 'dbt-settings-status' }, t('settings.readOnly'))
-        : null
+  const status = snapshot.status === 'loading' ? t('settings.loading')
+    : snapshot.status === 'unavailable' ? t('settings.unavailable')
+    : snapshot.status === 'ready' && !snapshot.writable ? t('settings.readOnly') : null
   return element('section', { className: 'dbt-settings-section', 'aria-labelledby': 'dbt-settings-title' },
     element('div', { className: 'dbt-settings-heading' },
       element('h2', { id: 'dbt-settings-title' }, t('settings.title')),
       element('p', null, t('settings.description'))),
-    status,
+    status === null ? null : element('div', { className: 'dbt-settings-status' }, status),
+    element(ActionNotice, { notices, t }),
     element('div', { className: 'dbt-settings-group' },
       element('div', { className: 'dbt-settings-group-title' }, t('settings.fontSize')),
       element('div', { className: 'dbt-settings-card' },
@@ -2159,7 +2212,9 @@ function mountTaskSettingsSection(ctx, taskPreferences) {
   }, TaskSettingsSection))
 }
 
-function mountSidebar(ctx, taskPins, taskPreferences) {
+function mountSidebar(ctx, taskPins, taskPreferences, actionNotices) {
+  const t = ctx.locale.bind(NS)
+  const reportFailure = promise => promise.catch(cause => { actionNotices.show(cause); throw cause })
   // One confirmed native membership source for the official list and task cards.
   // uiWorkspace adds the official sidebar pin-fronting policy without navigation.
   ctx.effect(() => taskPins.connectNative({
@@ -2168,7 +2223,7 @@ function mountSidebar(ctx, taskPins, taskPreferences) {
     pinSession: (id) => ctx.uiWorkspace.pinSession(id),
     unpinSession: (id) => ctx.uiWorkspace.unpinSession(id),
   }), 'dsh-better-tasks: native Pin projection')
-  ctx.effect(() => ctx.uiWorkspace.onSessionCreated((sessionId) => taskPins.pinCreated(sessionId)), 'dsh-better-tasks: auto-pin created sessions')
+  ctx.effect(() => ctx.uiWorkspace.onSessionCreated((sessionId) => reportFailure(taskPins.pinCreated(sessionId))), 'dsh-better-tasks: auto-pin created sessions')
 
   // 0.2's catalog is metadata-only until projections are explicitly requested.
   // Read the Host-owned snapshots for pinned sessions, including unopened ones;
@@ -2217,7 +2272,10 @@ function mountSidebar(ctx, taskPins, taskPreferences) {
     getGoals: () => ctx.get('remote.goals') ?? ctx.get('remote')?.goals,
     isPinned: (id) => taskPins.source.getSnapshot().queue.sessionIds.includes(id),
   })
-  const createTaskInput = (sessionId, options) => taskInputs.create(sessionId, options)
+  const createTaskInput = (sessionId, options) => taskInputs.create(sessionId, {
+    ...options,
+    onWarning: detail => actionNotices.show(`${t('tasks.goalResumeWarning')}: ${detail}`, 'warning'),
+  })
   const findTaskQuestion = (sessionId) => {
     try { return ctx.get('questionSurface')?.find?.(sessionId) }
     catch { return undefined } // Optional discovery cannot retire the sidebar root.
@@ -2242,8 +2300,9 @@ function mountSidebar(ctx, taskPins, taskPreferences) {
     },
     nativePanelIcons,
     openSession: (sessionId) => ctx.uiWorkspace.openSession(sessionId),
-    moveTaskBefore: (sessionId, beforeSessionId) => taskPins.moveBefore(sessionId, beforeSessionId),
-    unpinTask: (sessionId) => taskPins.setPinned(sessionId, false),
+    actionNotices,
+    moveTaskBefore: (sessionId, beforeSessionId) => reportFailure(taskPins.moveBefore(sessionId, beforeSessionId)),
+    unpinTask: (sessionId) => reportFailure(taskPins.setPinned(sessionId, false)),
     createTaskInput,
     findTaskQuestion,
     createTaskQuestion,
@@ -2255,7 +2314,12 @@ function mountSidebar(ctx, taskPins, taskPreferences) {
     // this Session's call identity) hides the action instead of rendering a dead
     // button. Probed per render, not memoized: the service may load later.
     canRevealQuestion: () => ctx.get('userQuestionPanels') !== undefined,
-    revealQuestion: (sessionId, callId) => ctx.get('userQuestionPanels')?.reveal(sessionId, callId) ?? null,
+    revealQuestion: (sessionId, callId) => {
+      // A missing optional provider is not a failed reveal.
+      const result = ctx.get('userQuestionPanels')?.reveal(sessionId, callId) ?? null
+      if (result === false) actionNotices.show(t('tasks.answerFailed'))
+      return result
+    },
     hooks: { panels, entryPins: panelPins.source, entryActions,
       shortcuts: ctx.get?.('shortcuts')?.catalog ?? ctx.shortcuts?.catalog ?? emptyShortcuts,
       taskPins: taskPins.source, taskPreferences: taskPreferences.source, taskConnection },
@@ -2265,15 +2329,19 @@ function mountSidebar(ctx, taskPins, taskPreferences) {
     // The factory is the sole owner of panellist on rc.2; keep the direct legacy
     // declaration only on renderers without factories. No duplicate slot owners.
     const stopIcon = nativePanelIcons ? ctx.slots.registerFactory({
-      name: 'sidebar.panel.icon', scope: 'root',
+      name: 'sidebar.panel.icon', scope: 'root', inline: true,
       children: { 'sidebar.panellist': { kind: 'list', scope: 'root' } },
     }, SidebarPanelIcon) : undefined
+    const stopTrailing = nativePanelIcons ? ctx.slots.registerFactory({
+      name: 'sidebar.panel.trailing', scope: 'root', inline: true,
+      children: { 'sidebar.panellist.trailing': { kind: 'list', scope: 'root', inline: true } },
+    }, SidebarPanelTrailing) : undefined
     const stopSidebar = ctx.slots.register({
       name: 'sidebar', locale: NS,
       children: createSidebarChildDeclarations({ iconsInFactory: nativePanelIcons }),
       inject: injectProps,
     }, SidebarRootGuard)
-    return () => { stopSidebar(); stopIcon?.() }
+    return () => { stopSidebar(); stopTrailing?.(); stopIcon?.() }
   })
   // Disabling native ui-sidebar removes more than its column root. Restore its
   // outside-the-column reopen seat without taking over the native frame.
@@ -2293,6 +2361,8 @@ export function apply(ctx) {
   ctx.effect(() => installStyles(), 'dsh-better-tasks: styles')
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'dsh-better-tasks: dictionaries')
   const taskPins = createTaskPinsClient()
+  const actionNotices = createActionNoticeStore()
+  ctx.effect(() => actionNotices.attach(), 'dsh-better-tasks: action notices')
   const taskPreferences = createTaskPreferencesStore()
   ctx.provide('betterTaskPins', taskPins)
   ctx.effect(() => taskPins.start(), 'dsh-better-tasks: pin projection')
@@ -2357,7 +2427,7 @@ export function apply(ctx) {
   }
   ctx.inject(['configForms'], bindSettings)
   ctx.inject(['settingsScope'], bindSettings)
-  ctx.inject(['uiWorkspace'], (scope) => mountSidebar(scope, taskPins, taskPreferences))
+  ctx.inject(['uiWorkspace'], (scope) => mountSidebar(scope, taskPins, taskPreferences, actionNotices))
 }
 
 export const contract = Object.freeze({

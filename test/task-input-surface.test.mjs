@@ -125,9 +125,9 @@ test('budget exhaustion and Goal transport errors only warn, even when warning c
   const b = bench(), warnings = []
   b.setGoal({ id: 'g', revision: 2, phase: 'blocked', activation: 'disarmed', roundsStarted: 2, maxGoalRounds: 2 })
   await b.manager.create('s1', { onWarning: text => { warnings.push(text); throw new Error('warning callback broke') } })
-  b.handles[0].input.notify = () => { throw new Error('view gone') }
   assert.deepEqual(await b.sink(), { kind: 'success' })
   assert.match(warnings[0], /budget.*exhausted/)
+  assert.deepEqual(b.handles[0].notices, [], 'do not echo the warning as a native input notice')
   assert.equal(b.calls.some(call => call[0] === 'resume'), false)
   b.getGoal = async () => ({ ok: false, error: { message: 'Goal unavailable' } })
   assert.deepEqual(await b.sink(), { kind: 'success' })
@@ -141,10 +141,12 @@ test('budget exhaustion and Goal transport errors only warn, even when warning c
 })
 
 test('failed sender never queries or resumes a Goal', async () => {
-  const b = bench(); b.send = async () => ({ kind: 'error', text: 'not admitted' })
-  await b.manager.create('s1')
+  const b = bench(), warnings = []
+  b.send = async () => ({ kind: 'error', text: 'not admitted' })
+  await b.manager.create('s1', { onWarning: text => warnings.push(text) })
   await assert.rejects(b.sink(), /not admitted/)
   assert.deepEqual(b.calls.map(call => call[0]), ['send'])
+  assert.deepEqual(warnings, [])
   await b.cleanup()
 })
 

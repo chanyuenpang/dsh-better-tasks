@@ -139,6 +139,13 @@ test('rc.3 row layout leaves sibling actions outside the flexing native button',
   assert.doesNotMatch(rootSource,/deepseekChatImport|importArchive/)
 })
 
+test('the native toggle badge is only hosted on the collapsed rail',()=>{
+  for (const collapsed of [false, true]) {
+    const f = harness({ collapsed })
+    assert.equal(f.slots.filter(([name]) => name === 'sidebar.toggle.badge').length, collapsed ? 1 : 0)
+  }
+})
+
 test('icon-only row has hover label, active state and native factory selection',()=>{
   const f=harness(),factories=[]
   const tree=f.PanelRow({panel:{id:'custom',label:'Custom'},usePanelInfo:f.props.usePanelInfo,selectPanel:f.props.selectPanel,renderFactorySlot:(...args)=>{factories.push(args);return null}})
@@ -148,7 +155,7 @@ test('icon-only row has hover label, active state and native factory selection',
   const button=nodes(tree).find(n=>n.type==='button')
   assert.equal(button.props['aria-current'],'page');assert.equal(button.props['aria-label'],'Custom')
   button.props.onClick();assert.deepEqual(f.calls,[['open','custom']])
-  assert.equal(JSON.stringify(factories),JSON.stringify([['sidebar.panel.icon',{id:'custom',size:18,active:true}]]))
+  assert.equal(JSON.stringify(factories),JSON.stringify([['sidebar.panel.icon',{id:'custom',size:18,active:true}],['sidebar.panel.trailing',{id:'custom',wide:true,active:true}]]))
 })
 test('compact unpin hands focus to More before removing a launcher',()=>{
   const f=harness(),more={focus:()=>f.calls.push(['focus-more'])}

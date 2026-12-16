@@ -1,6 +1,7 @@
 export const SIDEBAR_CHILD_SLOTS = Object.freeze([
   'sidebar.brand.mark',
   'sidebar.brand.name',
+  'sidebar.toggle.badge',
   'sidebar.panellist',
   'sidebar.panellist.actions',
   'sidebar.workspaces',
@@ -14,6 +15,9 @@ export function createSidebarChildDeclarations({ iconsInFactory = false } = {}) 
     kind: name === 'sidebar.session.action' ? 'hoc'
       : name === 'sidebar.panellist' || name === 'sidebar.panellist.actions' || name === 'sidebar.footer.action' ? 'list' : 'single',
     scope: 'root',
+    ...(name === 'sidebar.workspaces' && iconsInFactory ? {
+      inject: { hooks: { sectionScroller: (_standard, { useSectionScroller }) => useSectionScroller } },
+    } : {}),
   }]))
 }
 

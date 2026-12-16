@@ -1,0 +1,139 @@
+{
+  "result": "PASS",
+  "dshVersion": "0.3.0-rc.2",
+  "tasksVersion": "0.5.1",
+  "startupOnly": true,
+  "command": "node run-gate.mjs sandbox-release",
+  "sandboxProfile": "sandbox-release/home/profiles/desktop",
+  "listeningUrl": "http://127.0.0.1:39512/",
+  "rendererUrl": "dsh-app://app/",
+  "isolation": {
+    "separateHome": true,
+    "separateProfile": true,
+    "separateSessionsAndLedger": true,
+    "separateElectronUserData": true,
+    "cindyDisabled": true
+  },
+  "realProfileChanged": false,
+  "realDesktopRestarted": false,
+  "checkedAt": "2026-12-16T16:31:33.077Z",
+  "bootRelease": {
+    "version": "0.3.0-rc.2",
+    "commit": "7196f87"
+  },
+  "coreServices": {
+    "layout": true,
+    "workspace": true,
+    "conversation": true,
+    "pins": true
+  },
+  "browserCoreActivated": true,
+  "browserErrors": [],
+  "servedClientHashes": [
+    {
+      "name": "@deepseek-ai/dsh-client-ui-layout",
+      "clientSha256": "1f879e5f41f2734f1b4d0f8ac64cff82ba4989ff8da4c4ad6a455a8d67a1d698",
+      "servedExecutableSha256": "69e9765c78ea6a87c244b19b3dd81f5d97b1963812b062cf6fe908e7cd9c24a1"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-workspace",
+      "clientSha256": "be87adb58f8617f7cfbb03e60792200e98a63372b338ef962e4e70404d3f32c6",
+      "servedExecutableSha256": "904cab72ca828889fe0b0a958403d832b9d4b6b33aabc58add419763662ce848"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-user-questions",
+      "clientSha256": "a474af9534258cd301177e5b5056a5318c0e2d9c6df70d9aae5ae17c1777ab27",
+      "servedExecutableSha256": "909cfef9ebb4fa3bee73c8ea8f1d122923adc90279c575aafd2bb922896de6c5"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-input-trigger",
+      "clientSha256": "39884b2d85909c80d4c64f697190633176113e757d3267f5d3a39a11b8d5f54a",
+      "servedExecutableSha256": "0fee92e82d7769e655fee5a11e7f8a48ae19691387b0ea8fa4155f1e3a221630"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-commands",
+      "clientSha256": "2e66de0ca81d6ef3d09d97f0ecf66830decb911e5b5e5f7c66e23dc416f89996",
+      "servedExecutableSha256": "9b93154e574ae006bbe548bf2d753494cf4fc10c58a5bf2cb8b753eb14526356"
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-conversation",
+      "clientSha256": "2f508bc7141c5436cf7c8e1ade7b5098b2df835f27c383812b020a9ba4e20c5a",
+      "servedExecutableSha256": "1e96df890900973ea8bcde76877c9ad8e3ceed978bae557ac8b94c3a3811148c"
+    },
+    {
+      "name": "@veewo/dsh-better-tasks",
+      "clientSha256": "9ec1f2f3d432ec76b82ef305fc5edf6eac6fc9d799b78141774982293d0e5c69",
+      "servedExecutableSha256": "d18eaa19263ea90053af085019d83c05b5eb084046e23859a47f433713b67420"
+    }
+  ],
+  "activeClientEntries": 96,
+  "cleanupComplete": true,
+  "cleanup": {
+    "ports": [
+      39512,
+      9262
+    ],
+    "ownedListenersRemaining": 0,
+    "ownedProcessesRemaining": 0
+  },
+  "schemaVersion": 1,
+  "id": "dsh-v0.3.0-rc.2-tasks-v0.5.1",
+  "sourceBaseCommit": "58a7f26fa878901338e761526d381ea90f5f9d08",
+  "manifestSha256": "b2421cb815b1dedfd90e1afa77f5e3deda329f97f8cb55b235d5f9444b5a5e42",
+  "composition": "Official DSH base/Web + seven matching local archives; isolated pnpm layout, autoInstallPeers=false, six exact public hoists; no version exemptions or other third-party bundles.",
+  "runtime": {
+    "node": "24.22.3",
+    "npm": "11.6.2",
+    "platform": "win32-x64",
+    "bootRelease": {
+      "version": "0.3.0-rc.2",
+      "commit": "7196f87"
+    }
+  },
+  "checks": {
+    "commands": [
+      "npm ci --ignore-scripts --no-audit --no-fund",
+      "node scripts/check-upstream-contract.mjs --from-tag 0.3.0-rc.2 --to-tag 0.3.0-rc.2 --version 0.3.0-rc.2",
+      "npm run test:prepare",
+      "npm test",
+      "npm run check",
+      "verifyForkExternals({version: \"0.3.0-rc.2\", slugs: [...FORK_SLUGS, ...INPUT_FORK_SLUGS]})",
+      "npm pack --ignore-scripts --pack-destination <isolated-release-directory>",
+      "python prepare-gate.py sandbox-release",
+      "node run-gate.mjs sandbox-release"
+    ],
+    "sourceVersion": "0.3.0-rc.2",
+    "regression": {
+      "tests": 569,
+      "pass": 569,
+      "fail": 0,
+      "skipped": 0
+    },
+    "syntax": "PASS",
+    "upstreamContract": {
+      "result": "attachable",
+      "unchanged": 39,
+      "targetOnly": true
+    },
+    "externals": {
+      "result": "PASS",
+      "forks": 6
+    },
+    "archiveAudit": {
+      "result": "PASS",
+      "packages": 7,
+      "mainFiles": 33,
+      "officialForkFilesCompared": 733,
+      "forkChangesPerPackage": [
+        "lib/client.js"
+      ]
+    }
+  },
+  "scope": {
+    "realProfileInstalled": false,
+    "restartPerformed": false,
+    "exactUserFunctionalAcceptance": "pending",
+    "realProfileCompositionTested": false,
+    "published": false
+  }
+}

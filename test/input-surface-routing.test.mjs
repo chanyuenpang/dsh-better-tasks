@@ -25,7 +25,11 @@ const externals = {
   '@deepseek-ai/cordis': { Service },
   '@deepseek-ai/dsh-util-values': { WeakMapWithValues },
   '@deepseek-ai/dsh-client-store': { createSnapshotStore: store },
-  '@deepseek-ai/dsh-client-ui-primitives': new Proxy({ rankByName: (rows, q) => rows.filter(row => `${row.name} ${row.label ?? ''}`.toLowerCase().includes(q.toLowerCase())) }, { get: (obj, key) => obj[key] ?? (() => null) }),
+  '@deepseek-ai/dsh-client-ui-primitives/client': new Proxy({}, { get: (_, key) => String(key) }),
+  '@deepseek-ai/dsh-util-text-search': { TextSearchIndex: class {
+    constructor(rows, keys) { this.rows = rows; this.keys = keys }
+    search(query) { return this.rows.filter(row => Object.values(this.keys(row)).flat().join(' ').toLowerCase().includes(query.toLowerCase())) }
+  } },
   '@deepseek-ai/dsh-file-reference/grammar': { activeAtToken: () => undefined },
   // The 0.2.2 line routes builtin-command facts through the dsh-commands package.
   // The suite exercises the popup/dispatch machine, not the builtin catalog, so a

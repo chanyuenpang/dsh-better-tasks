@@ -100,9 +100,8 @@ export function createTaskInputManager({ getConversation, getSessions, getStatus
             submit: ({ session, text: message, signal: sendSignal }) => sender.sendSession(session, message, [], 'steer', sendSignal),
           })
           if (warning !== null) {
-            // The prompt is already accepted, including when the task UI closed
-            // during flight. Keep the existing global warning channel alive.
-            try { entry.handle?.input.notify('info', warning) } catch { /* warning delivery cannot fail admission */ }
+            // The prompt was accepted. Use only the sidebar warning channel,
+            // which outlives the input view and owns dismissal/expiry.
             try { onWarning?.(warning) } catch { /* caller notification cannot fail admission */ }
           }
           return { kind: 'success' }

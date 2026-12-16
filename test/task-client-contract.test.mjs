@@ -88,7 +88,7 @@ test('only the native current Session card slightly deepens its state background
 
 test('every New Session flow auto-pins through the uiWorkspace lifecycle hook', async () => {
   const source = await readFile(sourceUrl, 'utf8')
-  assert.match(source, /ctx\.effect\(\(\) => ctx\.uiWorkspace\.onSessionCreated\(\(sessionId\) => taskPins\.pinCreated\(sessionId\)\)/)
+  assert.match(source, /ctx\.effect\(\(\) => ctx\.uiWorkspace\.onSessionCreated\(\(sessionId\) => reportFailure\(taskPins\.pinCreated\(sessionId\)\)\)/)
   assert.match(source, /const startNewSession = \(\) => startSession\(\)/)
   assert.match(source, /startSession: \(workspaceId, beforeOpen\) => ctx\.uiWorkspace\.startSession\(workspaceId, beforeOpen\)/)
   assert.doesNotMatch(source, /view === 'tasks' \?.*pin/)
@@ -126,7 +126,7 @@ test('question interactions use an optional fork surface without delaying core U
   // The official fork owns the shared question/draft/settlement implementation.
   // Main only discovers exact request identities and renders a retained bound View.
   assert.match(source, /canRevealQuestion: \(\) => ctx\.get\('userQuestionPanels'\) !== undefined/)
-  assert.match(source, /revealQuestion: \(sessionId, callId\) => ctx\.get\('userQuestionPanels'\)\?\.reveal\(sessionId, callId\) \?\? null/)
+  assert.match(source, /const result = ctx\.get\('userQuestionPanels'\)\?\.reveal\(sessionId, callId\) \?\? null/)
   assert.match(source, /className: 'dbt-question-surface',[\s\S]*?'data-no-card-drag': true,[\s\S]*?draggable: false/)
   assert.doesNotMatch(source, /pendingInteraction\.answer\(|pendingInteraction\.cancel\(/)
   assert.match(source, /ctx\.get\('questionSurface'\)\?\.find\?\.\(sessionId\)/)
@@ -217,7 +217,7 @@ test('idle input is subordinate to Final and preserves its draft while hidden', 
   assert.match(input, /if \(controller\.signal\.aborted\) handle\.dispose\(\)/)
   assert.match(input, /disabled: !active/)
   assert.match(input, /placeholder: t\('tasks\.continueDefault'\), defaultText: t\('tasks\.continueDefault'\)/)
-  assert.match(input, /warning\.current\?\.\(text\)/)
+  assert.match(source, /onWarning: detail => actionNotices\.show\(/)
   assert.match(view, /active: inputExpanded/)
   assert.match(source, /createTaskInputManager\(\{/)
   assert.match(source, /getConversation: \(\) => ctx\.get\('conversation'\)/)

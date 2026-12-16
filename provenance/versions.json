@@ -69,6 +69,31 @@
         "verdict": "attachable",
         "note": "The six upstream client src trees, replacement row IDs and direct contract anchors are unchanged. Rebuild all six against rc.5; this source registration is not a support or publication claim."
       }
+    },
+    "0.3.0-rc.2": {
+      "tag": "dsh-v0.3.0-rc.2",
+      "commit": "3c8592f5417a5cb74e52832ac656260f3a3b58ee",
+      "tarball": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.3.0-rc.2",
+      "tarballSha256": "651d5a8039813e4dbf66680adb25efb582ed885bb96d210e3be4940d46fe1220",
+      "vendoredTarball": "third_party/source/dsh-v0.3.0-rc.2.tar.gz",
+      "title": "DeepSeek Harness",
+      "profile": "official",
+      "status": "candidate",
+      "forkLibrary": "better-tasks-forks-0.3.0-rc.2",
+      "overlayVariant": "0.2.2-rc.2",
+      "buildToolchain": {
+        "tsdown": "^0.22.2",
+        "lightningcss": "^1.33.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "@types/react": "~19.3.2",
+        "@types/react-dom": "~19.3.0",
+        "typescript": "^6.0.3"
+      },
+      "contract": {
+        "from": "0.2.2-rc.5",
+        "note": "Tasks 0.5.1 reuses the six 0.3.0-rc.2 fork bytes: explicitly select the profile fork paths; preserve native slot ownership, React 19, session retention, context menus and draft lifetimes. Source registration is not a support claim."
+      }
     }
   }
 }

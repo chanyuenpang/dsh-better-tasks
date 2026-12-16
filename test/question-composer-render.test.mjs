@@ -8,7 +8,7 @@ const ts = requireBuild('typescript')
 const React = requireBuild('react')
 const { renderToStaticMarkup } = requireBuild('react-dom/server')
 const root = new URL('../.srcbuild/packages/client/ui-user-questions/src/client/', import.meta.url)
-const composerSource = readFileSync(new URL('../src-overlay/ui-user-questions/client/QuestionComposer.tsx', import.meta.url), 'utf8')
+const composerSource = readFileSync(new URL('QuestionComposer.tsx', root), 'utf8')
 
 function load(source, name, dependencies, globals = {}) {
   const module = { exports: {} }
@@ -50,11 +50,13 @@ function fixture({ variant = 'composer', options, locked = false, review, source
     'react/jsx-runtime': requireBuild('react/jsx-runtime'),
     clsx: requireBuild('clsx'),
     '@deepseek-ai/dsh-client-ui-primitives': primitives,
+    '@deepseek-ai/dsh-client-ui-primitives/client': primitives,
+    './question-reply.ts': { answerBlockText: (_question, values) => values.join(', ') },
     './contract/slots.ts': slots,
     './PlanReviewPanel.tsx': { PlanReviewPanel: () => React.createElement('section', null, 'plan review') },
     './QuestionComposer.module.css': new Proxy({}, { get: (_target, key) => key === '__esModule' ? false : String(key) }),
   }, { window: eventTarget, document: { ...eventTarget, hidden: false } })
-  const kit = { t: key => key, useQuestionCard: (_key, selector) => selector(pending.snapshot()), renderSlot: () => null }
+  const kit = { appendToDraft() {}, t: key => key, useQuestionCard: (_key, selector) => selector(pending.snapshot()), renderSlot: () => null }
   const element = variant === 'composer'
     ? React.createElement(composer.QuestionComposer, { ...kit, matched: pending, registry, actions, useStore: selector => selector(state) })
     : React.createElement(composer.QuestionSurface, { ...kit, pending, registry, variant, store: {
@@ -107,7 +109,7 @@ test('focus effects clean up with a distinct owner for each mounted seat', () =>
 
 test('runtime regression detects the original missing import, props and focus owner', () => {
   assert.throws(() => fixture({ source: composerSource.replace('useState, useSyncExternalStore,', 'useState,') }).render(), /useSyncExternalStore is not defined/)
-  assert.throws(() => fixture({ source: composerSource.replace('actions, gate, cardSurface = false', 'actions') }).render(), /gate is not defined/)
+  assert.throws(() => fixture({ source: composerSource.replace('actions, appendToDraft, gate, cardSurface = false', 'actions, appendToDraft') }).render(), /gate is not defined/)
   const f = fixture({ source: composerSource.replace('const focusOwner = useRef<object>({})', '') })
   f.render()
   const cleanups = f.effects.map(setup => setup()).filter(fn => typeof fn === 'function')

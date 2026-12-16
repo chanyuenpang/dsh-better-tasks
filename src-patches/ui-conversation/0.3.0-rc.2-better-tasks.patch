@@ -1,0 +1,931 @@
+===================================================================
+--- a/packages/client/ui-conversation/src/client/apply.ts
++++ b/packages/client/ui-conversation/src/client/apply.ts
+@@ -37,6 +37,8 @@
+ import type { ComposerBlock } from './contract/composer-blocks.ts'
+ import { InputHub } from './input/hub.ts'
+ import { createComposerFileIntake } from './input/file-intake.ts'
++import { createSessionReferenceInsertion } from './input/session-reference-drop.ts'
++import type {} from '@deepseek-ai/dsh-api-remotes/client'
+ import { ComposerSubmissionPolicy } from './input/submission-policy.ts'
+ import { queueDockEntry } from './queue/QueueDock.tsx'
+ import { EnterBehaviorRow } from './settings/EnterBehaviorRow.tsx'
+@@ -126,8 +128,8 @@
+     name: string
+     label(): string
+     icon: typeof IconPaperclipOutlineRegular
+-    available(session: { sessionId: SessionId }): boolean
+-    ui: { kind: 'action'; run(session: { sessionId: SessionId }): void }
++    available(session: { sessionId: SessionId; surface?: object }): boolean
++    ui: { kind: 'action'; run(session: { sessionId: SessionId; surface?: object }): void }
+   }): () => void
+ }
+ 
+@@ -308,8 +310,8 @@
+       name: 'file',
+       label: () => t('input.file'),
+       icon: IconPaperclipOutlineRegular,
+-      available: session => inputHub.canPickFiles(session.sessionId),
+-      ui: { kind: 'action', run: (session) => { inputHub.pickFiles(session.sessionId) } },
++      available: session => session.surface === undefined && inputHub.canPickFiles(session.sessionId),
++      ui: { kind: 'action', run: (session) => { if (session.surface === undefined) inputHub.pickFiles(session.sessionId) } },
+     }), 'ui-conversation: File action')
+   })
+ 
+@@ -507,6 +509,10 @@
+       return {
+         registerFileIntake: fileIntake,
+         keyboard: shell,
++        insertSessionReference: createSessionReferenceInsertion({
++          sessions, targetId: sessionId, shell,
++          resolve: () => ctx.get('remote.sessionReferenceResolver'),
++        }),
+         addFiles: (files, directories = new Set()) => {
+           if (sessions.binding(sessionId) === undefined) return t('file.sessionUnavailable')
+           const { phase } = shell.snapshot
+===================================================================
+--- a/packages/client/ui-conversation/src/client/contract/input.ts
++++ b/packages/client/ui-conversation/src/client/contract/input.ts
+@@ -239,6 +239,8 @@
+ 
+ /** Session-addressed access to the per-session input facade. */
+ export interface SessionInputResolver {
++  /** Create a separately owned text/skill/command composer over a real Session. */
++  createSurface(options: import('./input-surface.ts').ComposerSurfaceOptions): Promise<import('./input-surface.ts').ComposerSurfaceHandle>
+   /** Resolve the facade for one session-scope ctx. */
+   for(actx: Context): SessionInput
+   /**
+===================================================================
+--- a/packages/client/ui-conversation/src/client/contract/slots.ts
++++ b/packages/client/ui-conversation/src/client/contract/slots.ts
+@@ -627,6 +627,8 @@
+   /** Document paste routing across mounted composers. */
+   registerFileIntake: ComposerFileIntake
+   keyboard: ComposerKeyboard | undefined
++  /** Optional, scoped native Session-reference insertion; never a global editor route. */
++  insertSessionReference?: import('../input/session-reference-drop.ts').InsertSessionReference
+   /**
+    * Register one picked batch; resolves to the rejection copy or null. Where
+    * the browser shell reports host paths (the Desktop application), files
+===================================================================
+--- a/packages/client/ui-conversation/src/client/index.ts
++++ b/packages/client/ui-conversation/src/client/index.ts
+@@ -70,6 +70,8 @@
+ export type {
+   ConversationFocus, ConversationFocusKind, ConversationFocusMap, ConversationStoreState, ConversationViewRequest, ViewTab,
+ } from './contract/views.ts'
++export { InputSurfaceView } from './input/InputSurfaceView.tsx'
++export type { ComposerSurfaceHandle, ComposerSurfaceOptions, ComposerSurfaceSinkArgs, ComposerSurfaceViewProps } from './contract/input-surface.ts'
+ 
+ export { ConversationNodeAssembler } from './conversation/assembler.ts'
+ export type {
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/editor/runtime.ts
++++ b/packages/client/ui-conversation/src/client/input/editor/runtime.ts
+@@ -330,14 +330,14 @@
+    * @param tail - the character following the range before editing.
+    * @returns whether the range mapped and the edit applied.
+    */
+-  insertReference(span: DetectSpan, ref: ReferenceInsert, tail: string): boolean {
++  insertReference(span: DetectSpan, ref: ReferenceInsert, tail: string, historyBoundary = false): boolean {
+     let applied = false
+     this.applyEdit(() => {
+       const nodes = tail === ' '
+         ? [$createReferenceChipNode(ref)]
+         : [$createReferenceChipNode(ref), $createTextNode(' ')]
+       applied = $replaceDetectSpanWithNodes(span, nodes)
+-    })
++    }, historyBoundary ? HISTORY_PUSH_TAG : undefined)
+     return applied
+   }
+ 
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/facade.ts
++++ b/packages/client/ui-conversation/src/client/input/facade.ts
+@@ -10,11 +10,13 @@
+  */
+ import type { Context } from '@deepseek-ai/cordis'
+ import type { InboxState } from '@deepseek-ai/dsh-agent/types'
++import type { SessionEventLikeEntry, SessionEventSource, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
++import type { SessionSeq } from '@deepseek-ai/dsh-session/types'
+ import {
+   createSnapshotStore, type ObservableSnapshot, type SnapshotStore,
+ } from '@deepseek-ai/dsh-client-store'
+ import type { LexicalEditor } from 'lexical'
+-import type { QuoteSummary } from '@deepseek-ai/dsh-client-ui-primitives'
++import type { QuoteSummary } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type {
+   CommandClaim, ConsumeTokenRequest, DraftAttachmentId, DraftInitializationOptions, DraftInitializationResult,
+   InputActions, InputEffect, InputNotice, InputState, InputTriggerController, PickOutcome,
+@@ -24,6 +26,7 @@
+   ArbitrateKey, ArbitrateOutcome, ComposerKeyboard, DraftInput, DraftSnapshot, ReferenceInsert, TokenSpan,
+ } from '../contract/draft-editor.ts'
+ import type { InputSubmitMode, MessageSubmission, MessageSubmissionState } from '../contract/composer-submission.ts'
++import type { ComposerBlock } from '../contract/composer-blocks.ts'
+ import { serializeDraftPrompt } from './prompt.ts'
+ import { SubmitMachine } from './machine.ts'
+ import { resolveDraftInput, snapshotDraft } from '../draft.ts'
+@@ -55,6 +58,8 @@
+   popup?: (() => PopupDismissFace | undefined) | undefined
+   /** Agent Inbox projection; its next-turn list is overlaid onto InputState.queue. */
+   inbox?: ObservableSnapshot<InboxState | undefined> | undefined
++  /** Loaded Session event window whose human prompts the arrow keys recall; absent = no recall. */
++  events?: SessionEventSource | undefined
+   /**
+    * Steer every still-pending queued message into the running turn, in FIFO
+    * order (the empty-draft accelerated-Enter gesture); absent = unsupported.
+@@ -73,8 +78,10 @@
+     signal: AbortSignal,
+     accept: () => void,
+   ): Promise<SubmitOutcome>
+-  /** Live Session and composer-block policy for transcript insertion. */
+-  quoteInsertionAllowed?: () => boolean
++  /** Read the Session facts whose removal and subagent mode gate quote and reference insertion; absent permits both. */
++  session?: (() => Pick<SessionSnapshot, 'removed' | 'subagent'>) | undefined
++  /** Read the Session's current composer block; absent means never blocked. */
++  composerBlock?: (() => ComposerBlock | undefined) | undefined
+   /** Current localized quote removal copy. */
+   quoteRemoveLabel?: () => string
+   /** Command-plane attachment plumbing (the hub owns the conversation face and the copy). */
+@@ -124,6 +131,34 @@
+ 
+ const EMPTY_QUEUE: InboxState['next-turn'] = []
+ 
++/** One recallable prompt; a run of consecutive identical prompts folds into one, spanning `oldest`..`newest`. */
++interface LoadedPrompt {
++  readonly text: string
++  readonly newest: SessionSeq
++  oldest: SessionSeq
++}
++
++/**
++ * The recallable human prompts of a loaded event window, newest first:
++ * their joined text blocks, skipping prompts without text and folding
++ * consecutive repeats.
++ * @param entries - the loaded window, oldest first.
++ * @returns prompts newest first.
++ */
++function loadedPrompts(entries: readonly SessionEventLikeEntry[]): readonly LoadedPrompt[] {
++  const prompts: LoadedPrompt[] = []
++  for (let index = entries.length - 1; index >= 0; index -= 1) {
++    const entry = entries[index]
++    if (entry?.type !== 'event' || entry.event.type !== 'user/message' || entry.event.data.source.kind !== 'user') continue
++    const text = entry.event.data.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('')
++    if (text.trim() === '') continue
++    const last = prompts.at(-1)
++    if (last?.text === text) last.oldest = entry.event.seq
++    else prompts.push({ text, newest: entry.event.seq, oldest: entry.event.seq })
++  }
++  return prompts
++}
++
+ /** Unavailable catalogs contain no named text references. */
+ const EMPTY_LEXICON: ReadonlyMap<'/' | '@', readonly string[]> = new Map()
+ 
+@@ -179,6 +214,14 @@
+   /** The mounted composer's file-picker opener (scoped pick-files event target). */
+   private filePicker: Parameters<ComposerKeyboard['bindFilePicker']>[0] | undefined
+   private readonly unsubscribeInbox: (() => void) | undefined
++  /**
++   * The log seq of the recalled prompt the draft shows and the draft revision
++   * that showed it. Neighbours are looked up by seq in the current window on
++   * every arrow, so prompts appended or loaded while browsing do not shift
++   * the position. Any later content change, including an undo, leaves the
++   * revisions unequal and ends browsing.
++   */
++  private recallPosition: { readonly seq: SessionSeq; readonly rev: number } | undefined
+ 
+   constructor(private readonly deps: SessionInputDeps) {
+     this.draftEditor = new DraftEditorRuntime({
+@@ -225,6 +268,7 @@
+    */
+   setDraft(text: DraftInput): void {
+     const draft = resolveDraftInput(text)
++    this.recallPosition = undefined
+     this.cancelCommandRestore()
+     if (draft.references.length === 0 && (draft.quotes?.length ?? 0) === 0) this.draftEditor.setDraft(draft.text)
+     else this.draftEditor.restoreDraft(draft.text, draft.references, draft.quotes, { remove: this.deps.quoteRemoveLabel?.() ?? '' })
+@@ -239,7 +283,7 @@
+    * @returns whether the editable draft accepted the quote.
+    */
+   insertQuote(text: string, summary?: QuoteSummary): boolean {
+-    if (this.disposed || this.snapshot.phase !== 'plain' || this.deps.quoteInsertionAllowed?.() === false || text.trim() === '') return false
++    if (this.disposed || this.snapshot.phase !== 'plain' || !this.sessionAcceptsInsertion() || text.trim() === '') return false
+     const inserted = this.draftEditor.insertQuote(text.replace(/\r\n?/gu, '\n'), { remove: this.deps.quoteRemoveLabel?.() ?? '' }, summary)
+     if (inserted) this.focus()
+     return inserted
+@@ -328,6 +372,14 @@
+     return this.disposed || frozen(this.core.state.phase)
+   }
+ 
++  /** Whether the Session lets features outside the composer insert quotes or references. */
++  private sessionAcceptsInsertion(): boolean {
++    const session = this.deps.session?.()
++    if (session !== undefined && (session.removed
++      || (session.subagent !== null && session.subagent.address.mode !== 'continuable'))) return false
++    return this.deps.composerBlock?.() === undefined
++  }
++
+   /** Append ordered attachment ids unless an admission transaction is locked. */
+   addAttachments(ids: readonly DraftAttachmentId[]): boolean {
+     if (frozen(this.snapshot.phase)) return false
+@@ -339,12 +391,13 @@
+ 
+   /**
+    * Add validated file references and attachment ids while admission is editable.
++   * Drop and paste use this wiring-layer method; other packages use {@link addReferences}.
+    * @param references - reference chips in source order.
+    * @param ids - newly allocated attachment ids.
+-   * @returns false when admission is locked or the editor refuses the insertion.
++   * @returns false after disposal, when admission is locked, or when the editor refuses insertion.
+    */
+   addFiles(references: readonly ReferenceInsert[], ids: readonly DraftAttachmentId[]): boolean {
+-    if (frozen(this.snapshot.phase)) return false
++    if (this.disposed || frozen(this.snapshot.phase)) return false
+     if (!this.draftEditor.insertFileReferences(references)) return false
+     this.attachmentIds = [...this.attachmentIds, ...ids]
+     this.publish()
+@@ -352,6 +405,20 @@
+   }
+ 
+   /**
++   * @param references - validated reference chips in source order.
++   * @returns whether the draft accepted the references.
++   */
++  addReferences(references: readonly ReferenceInsert[]): boolean {
++    if (!this.canInsertReferences()) return false
++    return this.addFiles(references, [])
++  }
++
++  /** @inheritdoc */
++  canInsertReferences(): boolean {
++    return !this.disposed && !frozen(this.snapshot.phase) && this.sessionAcceptsInsertion()
++  }
++
++  /**
+    * Remove one attachment id from this draft. Busy admission phases refuse, like
+    * {@link addAttachments}: a removal landing while a send serializes would
+    * otherwise vanish from the rail yet still ride the in-flight send.
+@@ -463,6 +530,36 @@
+     // update listener re-tracks at the settled caret on its own.
+   }
+ 
++  /**
++   * Step through the human prompts in the loaded Session history as plain
++   * text. Browsing starts from an empty draft and continues only while the
++   * draft is the unedited prompt it last showed. Inside an editor update (a
++   * key command), the replacement runs in a microtask after that update.
++   * @param direction - history direction.
++   * @returns whether an adjacent prompt exists and the replacement is scheduled.
++   */
++  recallHistory(direction: 'older' | 'newer'): boolean {
++    const phase = this.core.state.phase
++    if (this.disposed || (phase !== 'plain' && phase !== 'claimed')) return false
++    const prompts = loadedPrompts(this.deps.events?.getSnapshot().entries ?? [])
++    // -1 is the empty draft before the newest prompt.
++    let index = -1
++    const position = this.recallPosition?.rev === this.rev ? this.recallPosition : undefined
++    if (position !== undefined) index = prompts.findIndex(prompt => prompt.oldest <= position.seq && position.seq <= prompt.newest)
++    else if (this.projection.clipboardText !== '') return false
++    if (position !== undefined && index < 0) return false
++    index += direction === 'older' ? 1 : -1
++    if (index < -1 || index >= prompts.length) return false
++    const target = index < 0 ? undefined : prompts[index]
++    this.draftEditor.afterUpdate(() => {
++      // An undoable edit: undo returns to the draft shown before the step.
++      this.cancelCommandRestore()
++      this.draftEditor.setDraft(target?.text ?? '', true)
++      this.recallPosition = target === undefined ? undefined : { seq: target.newest, rev: this.rev }
++    })
++    return true
++  }
++
+   /** Dismiss the popupSelect shell (any interaction outside the box). */
+   dismissPopup(): void {
+     this.deps.popup?.()?.dismiss()
+@@ -530,12 +627,13 @@
+    * @param span - pick-time span snapshot (detect coordinates).
+    * @returns whether the edit applied.
+    */
+-  insertReference(ref: ReferenceInsert, span: TokenSpan): boolean {
++  insertReference(ref: ReferenceInsert, span: TokenSpan, historyBoundary = false): boolean {
++    if (this.disposed) return false
+     const phase = this.core.state.phase
+     if (phase !== 'plain' && phase !== 'claimed') return false
+     if (span.draftRev !== this.rev) return false
+     const tail = this.projection.detectText.slice(span.end, span.end + 1)
+-    return this.draftEditor.insertReference(span, ref, tail)
++    return this.draftEditor.insertReference(span, ref, tail, historyBoundary)
+   }
+ 
+   /**
+@@ -589,13 +687,11 @@
+   }
+ 
+   /**
+-   * Return the keyboard to the composer with the caret it last held. Lexical's
+-   * own focus restores its stored selection; a bare DOM focus on the
+-   * contenteditable would land the caret at the start instead.
++   * Return the keyboard to the composer with the caret its editor last held;
++   * a bare DOM focus on the contenteditable would land the caret at the start instead.
+    */
+   focus(): void {
+-    this.editor.getRootElement()?.focus({ preventScroll: true })
+-    this.editor.focus()
++    this.draftEditor.focus()
+   }
+ 
+   // ---- wiring-layer extras (not on the frozen SessionInput face) ----
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/hub.ts
++++ b/packages/client/ui-conversation/src/client/input/hub.ts
+@@ -27,6 +27,8 @@
+ import { SessionInputShell } from './facade.ts'
+ import { reportMessageSubmission } from './submission-analytics.ts'
+ import { readConversationDraft } from '../stores.ts'
++import { createInputSurface } from './surface.ts'
++import type { ComposerSurfaceHandle, ComposerSurfaceOptions } from '../contract/input-surface.ts'
+ 
+ /** Structural command face for per-session popup resolution. */
+ interface CommandFace {
+@@ -125,6 +127,10 @@
+    * @param actx - session-scope context.
+    * @returns the resident per-session facade.
+    */
++  createSurface(options: ComposerSurfaceOptions): Promise<ComposerSurfaceHandle> {
++    return createInputSurface(this.rootCtx, options)
++  }
++
+   for(actx: Context): SessionInput {
+     const sessions = this.sessions()
+     const session = sessions.sessionOf(actx)
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/InputSurfaceView.tsx
++++ b/packages/client/ui-conversation/src/client/input/InputSurfaceView.tsx
+@@ -1,5 +1,5 @@
+ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
++import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type { ComposerSurfaceViewProps } from '../contract/input-surface.ts'
+ import type { SurfaceViewModel } from './surface.ts'
+ import { DraftEditor } from './editor/DraftEditor.tsx'
+@@ -50,6 +50,7 @@
+     arbitrate: (key, inComposition) => latest.current.locked ? 'pass' : shell.arbitrate(key, inComposition),
+     space: () => !latest.current.locked && shell.space(),
+     dismissPopup: () => shell.dismissPopup(),
++    recallHistory: direction => !latest.current.locked && surface.canInteract() && shell.recallHistory(direction),
+     canSubmit: () => !latest.current.locked && surface.canInteract(),
+     submit: accelerated => { setDismissedNotice(shell.notices.getSnapshot()?.seq); surface.submit(latest.current.defaultText, accelerated ? 'steer' : 'queue', 'enter') },
+     intakeFiles: () => shell.notify('error', surface.translate('attachment.dropBlocked')),
+@@ -106,7 +107,8 @@
+         onPointerDown={() => { if (launched) surface.trigger.dismiss() }}>
+       <DraftEditor classNames={css} editor={shell.editor} scrollRef={scroll}
+         editable={!locked} editorDisabled={locked} phase={state.phase}
+-        placeholderText={placeholder} ariaLabel={inputLabel ?? (placeholder || surface.translate('input.send'))}
++        placeholderText={placeholder} placeholderSessionId={undefined} renderSlotChain={() => placeholder}
++        ariaLabel={inputLabel ?? (placeholder || surface.translate('input.send'))}
+         workspaceTrigger={false} workspacePickerOpen={false} onWorkspaceKeyDown={() => {}}
+         hint={(state.phase === 'claimed' || state.phase === 'submitting') && state.claim !== undefined && state.draft.startsWith(state.claim.token) && state.draft.slice(state.claim.token.length).trim() === '' ? state.claim.hint ?? null : null} showPlaceholder={state.draft === ''} />
+       </div>
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/session-reference-drag.d.mts
++++ b/packages/client/ui-conversation/src/client/input/session-reference-drag.d.mts
+@@ -0,0 +1,5 @@
++export const SESSION_REFERENCE_MIME: string
++export function isSessionReferenceDrag(transfer: DataTransfer | null | undefined): boolean
++export function readSessionReferenceDrag(transfer: DataTransfer | null | undefined): {version: 1; sessionId: string} | null
++export function writeSessionReferenceDrag(transfer: DataTransfer | null | undefined, sessionId: string, canMove?: boolean): boolean
++export function matchesSessionReferenceMove(transfer: DataTransfer | null | undefined, activeId: string | null | undefined, permitted?: boolean): boolean
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/session-reference-drag.mjs
++++ b/packages/client/ui-conversation/src/client/input/session-reference-drag.mjs
+@@ -0,0 +1,40 @@
++/** Transient drag transport only. Native session-reference owns citation content. */
++export const SESSION_REFERENCE_MIME = 'application/x-dsh-session-reference+json'
++const MAX_PAYLOAD_BYTES = 8192
++
++/** File drags always remain owned by native attachment intake. */
++export function isSessionReferenceDrag(transfer) {
++  const types = Array.from(transfer?.types ?? [])
++  return !types.includes('Files') && types.includes(SESSION_REFERENCE_MIME)
++}
++
++/** Read only at drop: browsers protect custom data during dragover. */
++export function readSessionReferenceDrag(transfer) {
++  if (!isSessionReferenceDrag(transfer)) return null
++  try {
++    const raw = transfer.getData(SESSION_REFERENCE_MIME)
++    if (!raw || raw.length > MAX_PAYLOAD_BYTES || new TextEncoder().encode(raw).length > MAX_PAYLOAD_BYTES) return null
++    const value = JSON.parse(raw)
++    if (!value || typeof value !== 'object' || Array.isArray(value)) return null
++    if (Object.keys(value).length !== 2 || value.version !== 1) return null
++    const id = value.sessionId
++    if (typeof id !== 'string' || id === '' || id.trim() !== id || /[\u0000-\u001f\u007f]/u.test(id)) return null
++    return { version: 1, sessionId: id }
++  } catch { return null }
++}
++
++/** Publish no title/body and grant no authority; the target resolves native metadata. */
++export function writeSessionReferenceDrag(transfer, sessionId, canMove = false) {
++  if (!transfer || typeof sessionId !== 'string' || sessionId === '') return false
++  const raw = JSON.stringify({ version: 1, sessionId })
++  if (new TextEncoder().encode(raw).length > MAX_PAYLOAD_BYTES) return false
++  transfer.setData(SESSION_REFERENCE_MIME, raw)
++  transfer.setData('text/plain', sessionId)
++  transfer.effectAllowed = canMove ? 'copyMove' : 'copy'
++  return true
++}
++
++/** A move must belong to this owner's active source, never a foreign copy/drop. */
++export function matchesSessionReferenceMove(transfer, activeId, permitted = true) {
++  return permitted && typeof activeId === 'string' && readSessionReferenceDrag(transfer)?.sessionId === activeId
++}
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/session-reference-drop-zone.ts
++++ b/packages/client/ui-conversation/src/client/input/session-reference-drop-zone.ts
+@@ -0,0 +1,47 @@
++/** Area-local routing only; the mounted main composer still owns every edit. */
++import { createContext } from 'react'
++import type { DragEvent } from 'react'
++import { isSessionReferenceDrag } from './session-reference-drag.mjs'
++
++type DropEvent = DragEvent<HTMLElement>
++export interface SessionReferenceDropOwner {
++  readonly sessionId: string
++  over(event: DropEvent): void
++  drop(event: DropEvent): void
++  leave(event: DropEvent): void
++  cancel(): void
++}
++
++/** One instance per resident ConversationContent, never a global current editor. */
++export class SessionReferenceDropZone {
++  private owner: SessionReferenceDropOwner | undefined
++  constructor(private readonly feedback: (active: boolean) => void = () => {}) {}
++  register(owner: SessionReferenceDropOwner): () => void {
++    this.owner?.cancel()
++    this.owner = owner
++    return () => {
++      owner.cancel()
++      if (this.owner === owner) { this.owner = undefined; this.feedback(false) }
++    }
++  }
++  route(kind: 'over' | 'drop' | 'leave', event: DropEvent, sessionId: string | undefined, main: boolean): void {
++    if (!isSessionReferenceDrag(event.dataTransfer)) return
++    // A nested/embedded conversation keeps its own refusal/owner, not the outer main target.
++    const target = event.target as HTMLElement
++    if (target.closest?.('[data-conversation-content]') !== event.currentTarget) { this.feedback(false); return }
++    const owner = this.owner
++    if (main && sessionId !== undefined && owner?.sessionId === sessionId) {
++      if (kind === 'drop' || kind === 'leave' && (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget))) this.feedback(false)
++      owner[kind](event)
++      if (kind === 'over') this.feedback(event.dataTransfer.dropEffect === 'copy')
++      return
++    }
++    // Never let a private payload degrade into a browser text/plain ID insertion.
++    this.feedback(false)
++    event.preventDefault()
++    event.stopPropagation()
++    event.dataTransfer.dropEffect = 'none'
++  }
++}
++
++export const SessionReferenceDropContext = createContext<SessionReferenceDropZone | undefined>(undefined)
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/session-reference-drop.ts
++++ b/packages/client/ui-conversation/src/client/input/session-reference-drop.ts
+@@ -0,0 +1,66 @@
++/** One composer-owned asynchronous insertion; transport never grants authority. */
++import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
++import type { SessionId } from '@deepseek-ai/dsh-session/types'
++import type { ReferenceInsert, TokenSpan } from '../contract/draft-editor.ts'
++
++export interface SessionDropShell {
++  readonly snapshot: { readonly draftRev: number }
++  insertReference(value: ReferenceInsert, span: TokenSpan, historyBoundary?: boolean): boolean
++}
++export type InsertSessionReference = (sourceId: string, span: TokenSpan, signal: AbortSignal, current: () => boolean) => Promise<boolean>
++
++/** Native lookup is deliberately late-bound: its absence must not block startup. */
++export function createSessionReferenceInsertion(options: {
++  sessions: ISessions
++  targetId: SessionId
++  shell: SessionDropShell
++  resolve: () => { candidates(target: SessionId, query: string, signal: AbortSignal): Promise<{ ok: boolean; value?: readonly { sessionId: string; mention: string; label: string; displayTitle?: string }[] }> } | undefined
++}): InsertSessionReference {
++  return async (sourceId, span, signal, current) => {
++    if (sourceId === options.targetId || !current()) return false
++    const binding = options.sessions.binding(options.targetId)
++    const resolver = options.resolve()
++    if (binding === undefined || resolver === undefined) return false
++    return options.sessions.using(options.targetId, { source: 'controllerOperation', signal }, async reference => {
++      const stillCurrent = (): boolean => !signal.aborted && current()
++        && reference.binding === binding && options.sessions.binding(options.targetId) === binding
++        && options.shell.snapshot.draftRev === span.draftRev
++      if (!stillCurrent() || binding.session.getSnapshot().openState !== 'open') return false
++      const result = await resolver.candidates(options.targetId, sourceId, signal)
++      if (!stillCurrent() || !result.ok) return false
++      const candidate = result.value?.find(value => value.sessionId === sourceId)
++      if (candidate === undefined || typeof candidate.mention !== 'string' || !candidate.mention.startsWith('@[')) return false
++      return options.shell.insertReference({
++        source: 'reference', ref: candidate.mention,
++        label: candidate.displayTitle ?? candidate.label,
++        appearance: 'session', clipboardText: candidate.mention,
++      }, span, true)
++    })
++  }
++}
++
++/** Instance generation plus request identity: switching away and back is stale. */
++export class SessionReferenceDropTransaction {
++  private generation = 0
++  private pending: AbortController | undefined
++  cancel(): void {
++    this.generation++
++    this.pending?.abort()
++    this.pending = undefined
++  }
++  async insert(insert: InsertSessionReference, sourceId: string, span: TokenSpan, current: () => boolean): Promise<'inserted' | 'stale' | 'rejected'> {
++    this.cancel()
++    const generation = this.generation, controller = new AbortController()
++    this.pending = controller
++    const active = (): boolean => !controller.signal.aborted && this.generation === generation && current()
++    try {
++      if (!active()) return 'stale'
++      const applied = await insert(sourceId, span, controller.signal, active)
++      return !active() ? 'stale' : applied ? 'inserted' : 'rejected'
++    } catch {
++      return active() ? 'rejected' : 'stale'
++    } finally {
++      if (this.pending === controller) this.pending = undefined
++    }
++  }
++}
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/surface.ts
++++ b/packages/client/ui-conversation/src/client/input/surface.ts
+@@ -96,7 +96,7 @@
+       const snapshot = binding.session.getSnapshot()
+       if (sessions.binding(binding.sessionId) !== binding || snapshot.removed || snapshot.openState !== 'open') return 'Session is unavailable'
+       if (ui.sessionStatus.getSnapshot().get(binding.sessionId)?.pendingInteraction != null) return 'Session is awaiting an interaction'
+-      if (snapshot.subagent?.address.mode === 'continuable' && snapshot.subagent.parentAvailable !== true) return 'Parent Session is unavailable'
++      if (snapshot.subagent !== null && snapshot.subagent.address.mode !== 'continuable') return 'Session cannot be continued'
+       return undefined
+     }
+     const publishGate = () => {
+@@ -144,6 +144,10 @@
+         withOperation: operation => lifetime.withOperation(operation),
+         inputTriggers: () => trigger,
+         popup: () => command?.popup,
++        events: binding.eventSource,
++        session: () => binding.session.getSnapshot(),
++        composerBlock: () => blocks.getSnapshot(),
++        quoteRemoveLabel: () => t('quote.remove'),
+         inbox: binding.session.projections.faceOf('inbox') as ObservableSnapshot<InboxState | undefined>,
+         defaultSink: async (text, attachmentIds, mode, signal) => {
+           // Adjudication/reference serialization can await. Recheck immediately before admission.
+@@ -195,6 +199,9 @@
+         setDraft: text => { if (canInteract()) ownedShell.setDraft(text) },
+         beginCommand: (claim, span) => canInteract() && ownedShell.beginCommand(claim, span),
+         insertReference: (value, span) => canInteract() && ownedShell.insertReference(value, span),
++        insertQuote: (text, summary) => canInteract() && ownedShell.insertQuote(text, summary),
++        addReferences: references => canInteract() && ownedShell.addReferences(references),
++        canInsertReferences: () => canInteract() && ownedShell.canInsertReferences(),
+         addAttachments: () => false,
+         removeAttachment: () => false,
+         pruneAttachments: () => {},
+===================================================================
+--- a/packages/client/ui-conversation/src/client/locales.ts
++++ b/packages/client/ui-conversation/src/client/locales.ts
+@@ -9,6 +9,10 @@
+ 
+ /** Simplified Chinese dictionary (the key-set source of truth). */
+ export const zh = {
++  'reference.dropHint': "松开以引用会话",
++  'reference.loading': "正在准备会话引用…",
++  'reference.failed': "草稿已变化或引用不可用，请重新拖入",
++  'reference.self': "不能引用当前会话自身",
+   'quote.remove': '移除引用',
+   'shortcut.newline': '换行',
+   'shortcut.complementary': '使用互补的 Queue／Steer 方式',
+@@ -434,6 +438,10 @@
+ 
+ /** English dictionary, checked complete against the zh key set. */
+ export const en = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Remove quote',
+   'shortcut.newline': 'New line',
+   'shortcut.complementary': 'Use the complementary Queue / Steer action',
+@@ -858,6 +866,10 @@
+ 
+ /** Japanese copy, checked against the English keys. */
+ export const ja = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': '引用を削除',
+   'shortcut.newline': '改行',
+   'shortcut.complementary': '補助のキュー / 実行中の指示変更を使用',
+@@ -1280,6 +1292,10 @@
+ 
+ /** Spanish dictionary, checked against the English keys. */
+ export const es = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Eliminar cotización',
+   'shortcut.newline': 'Nueva linea',
+   'shortcut.complementary': 'Usar la acción alternativa de poner en cola o redirigir',
+@@ -1704,6 +1720,10 @@
+ 
+ /** French dictionary, checked against the English keys. */
+ export const fr = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Supprimer le devis',
+   'shortcut.newline': 'Nouvelle ligne',
+   'shortcut.complementary': 'Utiliser l’action alternative de mise en attente ou de guidage',
+@@ -2128,6 +2148,10 @@
+ 
+ /** German dictionary, checked against the English keys. */
+ export const de = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Zitat entfernen',
+   'shortcut.newline': 'Neue Zeile',
+   'shortcut.complementary': 'Die alternative Aktion zum Vormerken oder Lenken verwenden',
+@@ -2552,6 +2576,10 @@
+ 
+ /** Russian dictionary, checked against the English keys. */
+ export const ru = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Удалить цитату',
+   'shortcut.newline': 'Новая линия',
+   'shortcut.complementary': 'Использовать альтернативное действие: поставить в очередь или направить',
+@@ -2976,6 +3004,10 @@
+ 
+ /** Portuguese dictionary, checked against the English keys. */
+ export const pt = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Remover cotação',
+   'shortcut.newline': 'Nova linha',
+   'shortcut.complementary': 'Usar a ação alternativa de enfileirar ou orientar',
+===================================================================
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+@@ -1,10 +1,11 @@
+-import { useCallback, useEffect, useRef, useState } from 'react'
++import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+ import clsx from 'clsx'
+ import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+ import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
+ import type { ConversationContentProps, ConversationViewsProps, InputZone } from '../contract/slots.ts'
+ import { HeroShell, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
+ import css from './ConversationRoot.module.css'
++import { SessionReferenceDropContext, SessionReferenceDropZone } from '../input/session-reference-drop-zone.ts'
+ 
+ function ConversationSessionView({ renderSlot }: ConversationViewsProps) {
+   return renderSlot('conversation.session', {})
+@@ -25,6 +26,15 @@
+     useWorkspaces, useInput, useComposerBlock, renderSlot, renderSlotChain,
+     moveDraft, t, useFactorySlot,
+   } = props
++  const [referenceHover, setReferenceHover] = useState(false)
++  const referenceZone = useMemo(() => new SessionReferenceDropZone(setReferenceHover), [])
++  useEffect(() => { setReferenceHover(false) }, [sessionId, props.variant])
++  // Cleanup/feedback only. Never accept or sort at document level.
++  useEffect(() => {
++    const reset = (): void => { setReferenceHover(false) }
++    document.addEventListener('dragend', reset)
++    return () => { document.removeEventListener('dragend', reset) }
++  }, [])
+   const session = useSession(snapshot => snapshot)
+   const Views = useFactorySlot('views', ConversationSessionView)
+   const WidthControls = useFactorySlot('widthControls', NoConversationWidthControls)
+@@ -213,11 +223,16 @@
+   )
+ 
+   return (
++    <SessionReferenceDropContext.Provider value={referenceZone}>
+     <div
+       ref={setBody}
+       className={clsx(css.body, props.variant === 'embedded' && css.embeddedBody)}
+       data-conversation-content=""
+       data-conversation-variant={props.variant}
++      data-session-reference-drop={referenceHover || undefined}
++      onDragOverCapture={event => { referenceZone.route('over', event, sessionId, props.variant === 'main') }}
++      onDropCapture={event => { referenceZone.route('drop', event, sessionId, props.variant === 'main') }}
++      onDragLeaveCapture={event => { referenceZone.route('leave', event, sessionId, props.variant === 'main') }}
+       data-conversation-session={sessionId}
+       data-conversation-region="chat"
+       data-content-phase={phase}
+@@ -232,6 +247,8 @@
+         ),
+       })}
+       <WidthControls container={body} phase={phase} />
++      {referenceHover && <div className={css.referenceDropArea} role="status">{t('reference.dropHint')}</div>}
+     </div>
++    </SessionReferenceDropContext.Provider>
+   )
+ }
+===================================================================
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
+@@ -586,6 +586,21 @@
+   --dsh-chat-end-inset: var(--dsh-chat-end-inset-resolved);
+ }
+ 
++.referenceDropArea {
++  position: absolute;
++  inset: 8px;
++  z-index: 20;
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  pointer-events: none;
++  border: 1px dashed var(--dsw-alias-label-secondary);
++  border-radius: 12px;
++  background: color-mix(in srgb, var(--dsw-alias-bg-base) 85%, transparent);
++  color: var(--dsw-alias-label-primary);
++  font-size: 14px;
++}
++
+ /* An embedded occurrence makes no room: its column already follows its frame's width. */
+ .embeddedBody {
+   overflow: hidden;
+===================================================================
+--- a/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
++++ b/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
+@@ -461,3 +461,7 @@
+ .activity { display: flex; align-items: center; flex: none; }
+ .activity:empty { display: none; }
+ .activityExpanded { flex: 1; min-width: 0; }
++
++/* Transient drop feedback; the native composer keeps its normal geometry/style. */
++.card[data-session-reference-drop] { outline: 1px solid var(--dsw-alias-label-primary); outline-offset: 2px; }
++.referenceDropHint { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; padding: 2px 8px; }
+===================================================================
+--- a/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
++++ b/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
+@@ -13,8 +13,8 @@
+  * trigger instead of a parallel tree.
+  */
+ 
+-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+-import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'react'
++import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
++import type { ChangeEvent, DragEvent, KeyboardEvent, MouseEvent } from 'react'
+ import clsx from 'clsx'
+ import {
+   focusWithoutRing, IconPlusOutlineMedium, IconTriangleRightFillRegular, IconWarningOutlineRegular, Toast, Tooltip,
+@@ -37,6 +37,9 @@
+   keepDraftFocus, revealDraftSelection,
+ } from '../input/editor/view-binding.ts'
+ import { resolveSubmitMode } from '../input/submission-policy.ts'
++import { SessionReferenceDropTransaction } from '../input/session-reference-drop.ts'
++import { SessionReferenceDropContext } from '../input/session-reference-drop-zone.ts'
++import { isSessionReferenceDrag, readSessionReferenceDrag } from '../input/session-reference-drag.mjs'
+ import { attachmentErrorText, imageSizeText } from '../image-labels.ts'
+ import { IMAGE_MEDIA_TYPES, isImageMediaType } from '../service.ts'
+ import { ContextMeter } from './ContextMeter.tsx'
+@@ -46,7 +49,7 @@
+ export type InputBarProps = ComposerBarProps<keyof typeof inputBarChildren>
+ 
+ export const InputBar = memo(function InputBar({
+-  useSession, useInput, inputActions, keyboard, addFiles, removeAttachment, resolveDraftAttachments,
++  useSession, useInput, inputActions, keyboard, insertSessionReference, addFiles, removeAttachment, resolveDraftAttachments,
+   retryFileUpload, registerFileIntake,
+   toggleCommandMenu, stop, retry, t,
+   renderSlot, renderSlotChain, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
+@@ -64,7 +67,8 @@
+   // A page whose access snapshot excludes prompting, stopping, or uploading to this Session is offered
+   // no Send, no Stop, or no file intake rather than a disabled control. `useAccess` is undefined only
+   // without a Session, where the bar is an inert placeholder with no keyboard, stop, or file intake.
+-  const promptDenied = useAccess('session/prompt') === false
++  const promptAccess = useAccess('session/prompt')
++  const promptDenied = promptAccess === false
+   const cancelDenied = useAccess('session/cancel') === false
+   const uploadDenied = useAccess('fileUploads/upload') === false
+   const stopAction = cancelDenied ? undefined : stop
+@@ -173,6 +177,86 @@
+   const workspaceTrigger = inert && !removed && onRequestWorkspace !== undefined
+   const editorDisabled = removed || (locked && !workspaceTrigger)
+   const editable = live && !locked && !machineBusy
++  const [referenceHover, setReferenceHover] = useState(false)
++  const [referencePending, setReferencePending] = useState(false)
++  const referenceTransaction = useMemo(() => new SessionReferenceDropTransaction(), [])
++  const referenceRequest = useRef(0)
++  const referenceZone = useContext(SessionReferenceDropContext)
++  const referenceCurrent = useRef({ sessionId, keyboard, inputActions, editable, occurrence, promptAllowed: promptAccess === true })
++  referenceCurrent.current = { sessionId, keyboard, inputActions, editable, occurrence, promptAllowed: promptAccess === true }
++  useLayoutEffect(() => {
++    referenceTransaction.cancel()
++    referenceRequest.current++
++    setReferenceHover(false)
++    setReferencePending(false)
++    return () => { referenceTransaction.cancel(); referenceRequest.current++ }
++  }, [sessionId, keyboard, occurrence, referenceTransaction])
++  const referenceAvailable = (): boolean => {
++    const value = referenceCurrent.current, card = cardRef.current
++    if (value.occurrence !== 'main' || value.sessionId === undefined || !value.keyboard || !value.inputActions
++      || !value.editable || !value.promptAllowed || !insertSessionReference || !card?.isConnected) return false
++    if (card.closest('[inert],[hidden],[aria-hidden="true"]') !== null || card.checkVisibility?.({ checkVisibilityCSS: true }) === false) return false
++    const active = card.ownerDocument.activeElement
++    const modal = active instanceof Element ? active.closest('[aria-modal="true"]') : null
++    return modal === null || card.contains(modal)
++  }
++  const onReferenceDragOver = (event: DragEvent<HTMLElement>): void => {
++    if (!isSessionReferenceDrag(event.dataTransfer)) return
++    event.preventDefault(); event.stopPropagation()
++    const accepts = referenceAvailable()
++    event.dataTransfer.dropEffect = accepts ? 'copy' : 'none'
++    setReferenceHover(accepts)
++  }
++  const onReferenceDrop = (event: DragEvent<HTMLElement>): void => {
++    if (!isSessionReferenceDrag(event.dataTransfer)) return
++    event.preventDefault(); event.stopPropagation()
++    event.dataTransfer.dropEffect = 'copy'
++    setReferenceHover(false)
++    setReferencePending(false)
++    referenceTransaction.cancel()
++    const request = ++referenceRequest.current
++    const payload = readSessionReferenceDrag(event.dataTransfer)
++    if (!referenceAvailable() || payload === null || !inputActions || !keyboard || !insertSessionReference) {
++      event.dataTransfer.dropEffect = 'none'
++      if (occurrence === 'main') showToast(t('reference.failed'))
++      return
++    }
++    if (payload.sessionId === sessionId) { showToast(t('reference.self')); return }
++    const targetId = sessionId, targetKeyboard = keyboard, targetActions = inputActions
++    const span = inputActions.captureInsertion()
++    const current = (): boolean => request === referenceRequest.current && referenceAvailable()
++      && referenceCurrent.current.sessionId === targetId && referenceCurrent.current.keyboard === targetKeyboard
++      && referenceCurrent.current.inputActions === targetActions
++    setReferencePending(true)
++    focusDraftEditor(keyboard.editor, revealSelection)
++    void referenceTransaction.insert(insertSessionReference, payload.sessionId, span, current).then(result => {
++      if (request !== referenceRequest.current) return
++      setReferencePending(false)
++      if (!current()) return
++      if (result !== 'inserted') showToast(t('reference.failed'))
++      else if (cardRef.current?.contains(document.activeElement)) focusDraftEditor(targetKeyboard.editor, revealSelection)
++    })
++  }
++  const onReferenceDragLeave = (event: DragEvent<HTMLElement>): void => {
++    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setReferenceHover(false)
++  }
++  // Register the concrete mounted composer, not a global Session-id editor route.
++  // Event closures are refreshed without unregistering/cancelling on hover renders.
++  const referenceHandlers = useRef({ over: onReferenceDragOver, drop: onReferenceDrop, leave: onReferenceDragLeave })
++  referenceHandlers.current = { over: onReferenceDragOver, drop: onReferenceDrop, leave: onReferenceDragLeave }
++  useLayoutEffect(() => {
++    if (occurrence !== 'main' || sessionId === undefined || keyboard === undefined || referenceZone === undefined) return
++    return referenceZone.register({
++      sessionId,
++      over: event => { referenceHandlers.current.over(event) },
++      drop: event => { referenceHandlers.current.drop(event) },
++      leave: event => { referenceHandlers.current.leave(event) },
++      cancel: () => {
++        referenceTransaction.cancel(); referenceRequest.current++
++        setReferenceHover(false); setReferencePending(false)
++      },
++    })
++  }, [referenceZone, sessionId, keyboard, occurrence, referenceTransaction])
+   const steeringAvailable = subagent === null || subagent.address.mode === 'continuable'
+   const canSteerQueue = !locked && !machineBusy && !commandMenuOpen && empty && running && steeringAvailable
+     && input.queue.length > 0
+@@ -463,6 +547,11 @@
+         tabIndex={-1}
+         className={clsx(css.card, workspaceTrigger && css.cardWorkspaceTrigger)}
+         data-composer-card
++        data-session-reference-drop={referenceHover || referencePending || undefined}
++        aria-busy={referencePending || undefined}
++        onDragOverCapture={onReferenceDragOver}
++        onDragLeaveCapture={onReferenceDragLeave}
++        onDropCapture={onReferenceDrop}
+         onClick={workspaceTrigger ? onRequestWorkspace : undefined}
+         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
+         onMouseDown={onCardMouseDown}
+@@ -489,6 +578,7 @@
+             thing that scrolls. Chips are decorator portals inside the same
+             surface, so wrapping, caret geometry, and scrolling are the
+             browser's own. */}
++        {(referenceHover || referencePending) && <div className={css.referenceDropHint} role="status">{t(referencePending ? 'reference.loading' : 'reference.dropHint')}</div>}
+         <DraftEditor
+           classNames={css}
+           editor={editor}

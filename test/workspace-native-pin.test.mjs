@@ -16,6 +16,8 @@ function load(file) {
   const external = {
     '@deepseek-ai/dsh-util-values': { assertNever: value => { throw new Error(`unreachable ${value}`) } },
     '@deepseek-ai/dsh-util-workspace-path': { workspaceTitleOf: path => path },
+    '@deepseek-ai/dsh-api-session-controller/client/directories': { selectSessionDirectory: () => undefined },
+    '@deepseek-ai/dsh-util-text-search': {}, // Ordering never constructs a search index.
     '@deepseek-ai/dsh-client-store': { defineStore: spec => spec },
   }
   const module = { exports: {} }
@@ -42,6 +44,14 @@ test('official grouped pin blocks stay inside each Workspace and Ungrouped, not 
     { expandedGroups: ['a', 'b', tree.UNGROUPED_KEY] })
   assert.deepEqual(groups.map(group => group.key), ['a', 'b', tree.UNGROUPED_KEY])
   assert.deepEqual(groups.map(group => ids(group.sessions)), [['pin-a', 'new-a'], ['pin-b', 'new-b'], ['pin-loose', 'loose']])
+})
+
+test('active child views highlight the visible ancestor and stop at lineage cycles', () => {
+  const child = summary('child', 3, { retainedBy: { mainView: 1 }, origin: 'subagent', parentId: 'side' })
+  const side = summary('side', 2, { origin: 'side', parentId: 'parent' })
+  assert.equal(tree.currentRowSessionId(list(child, side, summary('parent', 1))), 'parent')
+  assert.equal(tree.currentRowSessionId(list(child, side)), 'side')
+  assert.equal(tree.currentRowSessionId(list(child, { ...side, parentId: 'child' })), 'child')
 })
 
 test('official flat pin block spans Workspaces while preserving project appearance', () => {

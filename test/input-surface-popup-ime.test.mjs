@@ -23,7 +23,7 @@ function fixture() {
   const calls = [], refs = [], effects = []
   let refIndex = 0, effectIndex = 0, scheduled = [], now = 100, current
   const state = { open: true, command: 'model', status: 'ready', options: [{ id: 'one', label: 'One' }],
-    active: 0, search: '', searchMode: 'filter', searchLabels: null, error: null,
+    active: 0, search: '', searchLabels: null, error: null,
     confirming: null, submitting: false, acknowledged: false }
   const popup = {
     state: { subscribe: () => () => {}, getSnapshot: () => state },
@@ -31,7 +31,7 @@ function fixture() {
     dismiss: options => calls.push(['dismiss', options]), setSearch: value => calls.push(['search', value]),
     highlight() {}, retry() {},
   }
-  const react = { Fragment: 'fragment', useMemo: fn => fn(), useSyncExternalStore: (_, get) => get(),
+  const react = { Fragment: 'fragment', useCallback: fn => fn, useMemo: fn => fn(), useSyncExternalStore: (_, get) => get(),
     useRef(value) { const id = refIndex++; return refs[id] ??= { current: value } },
     useEffect(fn, deps) {
       const id = effectIndex++, previous = effects[id]
@@ -42,13 +42,13 @@ function fixture() {
   }
   const dependencies = {
     react, 'react/jsx-runtime': { jsx: tree, jsxs: tree, Fragment: 'fragment' },
-    '@deepseek-ai/dsh-client-ui-primitives': { MenuGroup: 'MenuGroup', MenuSurface: 'MenuSurface', RiskConfirmation: 'RiskConfirmation',
+    '@deepseek-ai/dsh-client-ui-primitives/client': { MenuGroup: 'MenuGroup', MenuSurface: 'MenuSurface', RiskConfirmation: 'RiskConfirmation',
       IconCheckOutlineRegular: 'Icon', observeStickyMenuGroups: () => () => {}, useAnchoredMaxHeight: () => 320,
       // The 0.2.2 upstream view consults the platform helper while rendering. The
       // suite runs the real handlers on a desktop posture, so false is the honest
       // answer here, not a stub that changes which branch is exercised.
       isMobileDevice: () => false },
-    clsx: { default: (...values) => values.filter(Boolean).join(' ') },
+    clsx: (...values) => values.filter(Boolean).join(' '),
     './popup.ts': { filterOptions: options => options },
     './option-groups.ts': { groupOptions: rows => [{ group: undefined, rows }] },
     './PopupSelectView.module.css': { default: {} },

@@ -29,6 +29,7 @@ function createContext(panelEntries = []) {
       return callback(ctx)
     },
     locale: {
+      bind: () => key => key,
       register(namespace, dictionaries) {
         calls.push(['locale.register', namespace, Object.keys(dictionaries)])
         return () => {}
@@ -91,6 +92,7 @@ test('registers one root replacement and declares all compatibility seats', () =
   assert.deepEqual(options.children, {
     'sidebar.brand.mark': { kind: 'single', scope: 'root' },
     'sidebar.brand.name': { kind: 'single', scope: 'root' },
+    'sidebar.toggle.badge': { kind: 'single', scope: 'root' },
     'sidebar.panellist': { kind: 'list', scope: 'root' },
     'sidebar.panellist.actions': { kind: 'list', scope: 'root' },
     'sidebar.workspaces': { kind: 'single', scope: 'root' },
@@ -126,20 +128,37 @@ test('registers one root replacement and declares all compatibility seats', () =
 
 
 
-test('rc.2 gives panel icon factory sole ownership and restores the official More action seat', () => {
+test('0.3 delegates panel icon and trailing seats to inline factories and keeps the More action seat', () => {
   const entries = [{options:{id:'plugins'}}, {options:{id:'automation'}}, {options:{id:'third-party',label:'Third party'}}]
   const f = createContext(entries), factories = []
   const baseEntries = f.ctx.slots.entriesOfSlot
   let hasActions = true
   f.ctx.slots.entriesOfSlot = name => name === 'sidebar.panellist.actions' ? hasActions ? [{}] : [] : baseEntries(name)
-  f.ctx.slots.registerFactory = (options, component) => { factories.push({options,component}); return () => {} }
+  const stopped = []
+  let unmount
+  const inject = f.ctx.slots.inject
+  f.ctx.slots.inject = (name, setup) => {
+    const stop = inject(name, setup)
+    if (name === 'sidebar') unmount = stop
+    return stop
+  }
+  f.ctx.slots.registerFactory = (options, component) => { factories.push({options,component}); return () => stopped.push(options.name) }
   apply(f.ctx)
-  assert.equal(factories.length, 1)
+  assert.equal(factories.length, 2)
+  assert.equal(factories[0].options.inline, true)
+  assert.deepEqual(factories[1].options, {
+    name: 'sidebar.panel.trailing', scope: 'root', inline: true,
+    children: { 'sidebar.panellist.trailing': { kind: 'list', scope: 'root', inline: true } },
+  })
+  const trailing = factories[1].component({ id: 'automation', active: false, wide: true, renderSlot: (...args) => args })
+  assert.deepEqual(trailing, ['sidebar.panellist.trailing', { wide: true, active: false }, { only: 'automation' }])
   assert.equal(factories[0].options.name, 'sidebar.panel.icon')
   assert.equal(factories[0].component, SidebarPanelIcon)
   assert.deepEqual(factories[0].options.children, {'sidebar.panellist':{kind:'list',scope:'root'}})
   const root = f.registrations.find(row=>row.options.name==='sidebar')
   assert.equal(root.options.children['sidebar.panellist'], undefined)
+  const useSectionScroller = () => ({})
+  assert.equal(root.options.children['sidebar.workspaces'].inject.hooks.sectionScroller({}, { useSectionScroller }), useSectionScroller)
   assert.deepEqual(root.options.children['sidebar.panellist.actions'], {kind:'list',scope:'root'})
   const p = root.options.inject()
   assert.equal(p.nativePanelIcons, true)
@@ -163,6 +182,8 @@ test('rc.2 gives panel icon factory sole ownership and restores the official Mor
   assert.deepEqual(p.hooks.entryPins.getSnapshot(),['third-party'])
   hasActions = false
   assert.equal(p.hooks.entryActions.getSnapshot(),false)
+  unmount()
+  assert.deepEqual(stopped, ['sidebar.panel.trailing', 'sidebar.panel.icon'])
 })
 
 test('restores the legal outside-column shell seat using native actions and no new root declaration', () => {

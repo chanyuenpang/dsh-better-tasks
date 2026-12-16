@@ -1,5 +1,9 @@
 # 卸载 / 回滚 Better Tasks
 
+## 0.3.0-rc.2 / Tasks 0.5.1 回滚
+
+停用时，按[安装手册](<install-desktop.md>)和下方通用流程禁用或移除主 bundle，由 Loader 移除它的显式路径行，核对原生入口与浏览器加载字节。不要把路径改回裸包名来模拟回滚。跨版本回退要恢复升级前的 Desktop、Profile 配置、锁和对应完整七包；先备份新版数据，不清除会话、原生 Pin、草稿或宽度记录，不对旧版强制豁免。
+
 ## rc.5 / Tasks 0.4.9 回滚
 
 如从 rc.5 退回 rc.3，先停止 Desktop（含托盘），同时恢复官方 rc.3 运行时、升级前 Profile 配置/依赖锁及完整 rc.3 七包。不要把 rc.3 fork 混入 rc.5，也不要删除 Session、ledger、原生 Pin、顺序或设置。若升级曾写入数据，先保留故障副本，再核对升级前备份。若继续用 rc.5 而只卸载 Better Tasks，按下方通用移除流程移除 bundle 与全部六个 fork。

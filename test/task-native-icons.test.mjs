@@ -10,7 +10,7 @@ test('task icon wrappers render verified official exports rather than replacemen
   const icons = Object.fromEntries(names.map(name => [name, function OfficialIcon() {}]))
   const fragment = source.slice(source.indexOf('function nativeIcon('), source.indexOf('function renderOfficialPinIcon('))
   const result = vm.runInNewContext(`${fragment};({${names.join(',')}})`, {
-    requireModule: name => { assert.equal(name, '@deepseek-ai/dsh-client-ui-primitives'); return icons },
+    requireModule: name => { assert.equal(name, '@deepseek-ai/dsh-client-ui-primitives/client'); return icons },
     element: (type, props) => ({ type, props }),
   })
   for (const name of names) {
@@ -28,9 +28,9 @@ test('Todo lifecycle reuses the official done/ongoing/idle dots and fixed glyph 
   assert.match(source, /\.dbt-todo-glyph\{display:grid;place-items:center;flex:none;width:16px;height:16px\}/)
 })
 test('official filled pin and folder fallback coexist with user-selected project icons', () => {
-  assert.match(source, /const \{ IconPinFillRegular \} = requireModule\('@deepseek-ai\/dsh-client-ui-primitives'\)/)
+  assert.match(source, /const \{ IconPinFillRegular \} = requireModule\('@deepseek-ai\/dsh-client-ui-primitives\/client'\)/)
   assert.match(source, /return element\(IconPinFillRegular, \{ size \}\)/)
-  assert.match(source, /icon === undefined\) return element\(requireModule\('@deepseek-ai\/dsh-client-ui-primitives'\)\.IconFolderCloseRegular, \{ size \}\)/)
+  assert.match(source, /icon === undefined\) return element\(requireModule\('@deepseek-ai\/dsh-client-ui-primitives\/client'\)\.IconFolderCloseRegular, \{ size \}\)/)
   assert.match(source, /\.\.\.icon\.nodes\.map/)
 })
 test('native Pin bridge invokes official UI actions without a second membership write channel', () => {

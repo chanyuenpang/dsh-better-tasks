@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "id": "dsh-v0.3.0-rc.2-tasks-v0.5.1",
+  "dshVersion": "0.3.0-rc.2",
+  "tasksVersion": "0.5.1",
+  "distribution": "github-prerelease",
+  "upstream": {
+    "tag": "dsh-v0.3.0-rc.2",
+    "commit": "3c8592f5417a5cb74e52832ac656260f3a3b58ee",
+    "tarball": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.3.0-rc.2",
+    "sha256": "651d5a8039813e4dbf66680adb25efb582ed885bb96d210e3be4940d46fe1220"
+  },
+  "assets": [
+    {
+      "slug": "ui-layout",
+      "name": "@deepseek-ai/dsh-client-ui-layout",
+      "version": "0.3.0-rc.2",
+      "filename": "deepseek-ai-dsh-client-ui-layout-0.3.0-rc.2.tgz",
+      "size": 72958,
+      "archiveSha256": "e083fd87ddb61a564489de9f710ef0f1316520d6bcb2ef46e47f47c7bf3f40a7",
+      "clientSha256": "1f879e5f41f2734f1b4d0f8ac64cff82ba4989ff8da4c4ad6a455a8d67a1d698"
+    },
+    {
+      "slug": "ui-workspace",
+      "name": "@deepseek-ai/dsh-client-ui-workspace",
+      "version": "0.3.0-rc.2",
+      "filename": "deepseek-ai-dsh-client-ui-workspace-0.3.0-rc.2.tgz",
+      "size": 384809,
+      "archiveSha256": "98a074a2e1961f3212f5d000437739bd4f1ab9472e84ddc01df8da32ee46d1d4",
+      "clientSha256": "be87adb58f8617f7cfbb03e60792200e98a63372b338ef962e4e70404d3f32c6"
+    },
+    {
+      "slug": "ui-user-questions",
+      "name": "@deepseek-ai/dsh-client-ui-user-questions",
+      "version": "0.3.0-rc.2",
+      "filename": "deepseek-ai-dsh-client-ui-user-questions-0.3.0-rc.2.tgz",
+      "size": 140180,
+      "archiveSha256": "610f67f189fcfd94e3beff3868d58b6558269f7516cfc5d9abb91e32e05b9367",
+      "clientSha256": "a474af9534258cd301177e5b5056a5318c0e2d9c6df70d9aae5ae17c1777ab27"
+    },
+    {
+      "slug": "ui-input-trigger",
+      "name": "@deepseek-ai/dsh-client-ui-input-trigger",
+      "version": "0.3.0-rc.2",
+      "filename": "deepseek-ai-dsh-client-ui-input-trigger-0.3.0-rc.2.tgz",
+      "size": 95202,
+      "archiveSha256": "b90f3a2a172e5d06c5f325c91d5026801567657a72e20b77080ad183b92a43d5",
+      "clientSha256": "39884b2d85909c80d4c64f697190633176113e757d3267f5d3a39a11b8d5f54a"
+    },
+    {
+      "slug": "ui-commands",
+      "name": "@deepseek-ai/dsh-client-ui-commands",
+      "version": "0.3.0-rc.2",
+      "filename": "deepseek-ai-dsh-client-ui-commands-0.3.0-rc.2.tgz",
+      "size": 129520,
+      "archiveSha256": "f501a1132f02af0abb7c168768dac8bfe0a71906d8495585346b2a0fb8869ea9",
+      "clientSha256": "2e66de0ca81d6ef3d09d97f0ecf66830decb911e5b5e5f7c66e23dc416f89996"
+    },
+    {
+      "slug": "ui-conversation",
+      "name": "@deepseek-ai/dsh-client-ui-conversation",
+      "version": "0.3.0-rc.2",
+      "filename": "deepseek-ai-dsh-client-ui-conversation-0.3.0-rc.2.tgz",
+      "size": 979075,
+      "archiveSha256": "580f24581437d53fc67d62cf2a1fbbb16ecab45da0be7f394225bc8325225754",
+      "clientSha256": "2f508bc7141c5436cf7c8e1ade7b5098b2df835f27c383812b020a9ba4e20c5a"
+    },
+    {
+      "slug": "better-tasks",
+      "name": "@veewo/dsh-better-tasks",
+      "version": "0.5.1",
+      "filename": "veewo-dsh-better-tasks-0.5.1.tgz",
+      "size": 160847,
+      "archiveSha256": "4ce014a80f64805de964809e853c43f0e8e814440fb1a5d78cd759d4743e02a4",
+      "clientSha256": "9ec1f2f3d432ec76b82ef305fc5edf6eac6fc9d799b78141774982293d0e5c69"
+    }
+  ],
+  "forkAudit": {
+    "ui-layout": {
+      "upstreamArchiveSha256": "6e4cf90802189fb146b93623a5201dc43eba55c68a55dc02c7ae3365cb203ba5",
+      "filesCompared": 54,
+      "changed": [
+        "lib/client.js"
+      ]
+    },
+    "ui-workspace": {
+      "upstreamArchiveSha256": "1ad5df1f6ffeae41a1377219c129da37ba91b1939b27b657649de2aab2c96900",
+      "filesCompared": 124,
+      "changed": [
+        "lib/client.js"
+      ]
+    },
+    "ui-user-questions": {
+      "upstreamArchiveSha256": "046573bf3b962adc88e140bce08fc4e361461e12279add7e16c0b00a1b9895c9",
+      "filesCompared": 56,
+      "changed": [
+        "lib/client.js"
+      ]
+    },
+    "ui-input-trigger": {
+      "upstreamArchiveSha256": "04e52762ebb0f4472c467a7979210891d7c62e02dbaa1c04a569ffebd1ec0b97",
+      "filesCompared": 66,
+      "changed": [
+        "lib/client.js"
+      ]
+    },
+    "ui-commands": {
+      "upstreamArchiveSha256": "026db74446bc9f2d5a6dbb9856bf3c514f39e794a979d5e4e01867d8deaea612",
+      "filesCompared": 62,
+      "changed": [
+        "lib/client.js"
+      ]
+    },
+    "ui-conversation": {
+      "upstreamArchiveSha256": "4aac9a9bd0986ecc37ac4bbb6addef766429165f4a096a7320231c1e052c8c93",
+      "filesCompared": 371,
+      "changed": [
+        "lib/client.js"
+      ]
+    }
+  }
+}

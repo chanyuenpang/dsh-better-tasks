@@ -25,6 +25,9 @@ class DraftEditorRuntime {
     editors.push(this)
   }
   get projection() { return this.projected }
+  focus() { this.editor.focus() }
+  insertFileReferences(refs) { this.added = refs; return true }
+  insertQuote(text) { this.quoted = text; return true }
   register() { return () => { this.disposed = true } }
   refreshProjection() { const previous = this.projected; this.projected = { clipboardText: this.text, detectText: this.text, occurrences: this.occurrences, quotes: [], caret: this.text.length }; return previous }
   setDraft(text) { this.text = text; this.occurrences = []; this.deps.onUpdate() }
@@ -48,7 +51,7 @@ function load(path) {
     // Our own a layer (src-overlay) renders through the tooltip primitive, so the
     // surface factory now reaches this package. The suite never mounts a view, so
     // an inert component is the honest double.
-    '@deepseek-ai/dsh-client-ui-primitives': new Proxy({ Tooltip: () => null }, { get: (obj, key) => obj[key] ?? (() => null) }),
+    '@deepseek-ai/dsh-client-ui-primitives/client': new Proxy({ Tooltip: () => null }, { get: (obj, key) => obj[key] ?? (() => null) }),
     // Lexical ships as a real dependency of this repo, but the suite substitutes the
     // editor runtime wholesale; only the type import survives type stripping.
     lexical: {},
@@ -139,6 +142,29 @@ test('factory retains unopened Session and creates distinct draft/editor surface
   a.dispose(); a.dispose(); await a.closed
   assert.equal(b.refs, 1); assert.equal(editors[start].disposed, true); assert.equal(editors[start + 1].disposed, false)
   c.dispose(); await c.closed; assert.equal(b.releases, 2)
+})
+
+test('0.3 reference and quote insertions respect the detached composer lifetime, blocks and subagent mode', async () => {
+  const b = bench()
+  const h = await createInputSurface(b.ctx, { sessionId: 's1' })
+  const refs = [{ clipboardText: 'ref' }]
+  assert.equal(h.input.canInsertReferences(), true)
+  assert.equal(h.input.addReferences(refs), true)
+  assert.deepEqual(editors.at(-1).added, refs)
+  b.block.set({ reason: 'blocked' })
+  assert.equal(h.input.canInsertReferences(), false)
+  assert.equal(h.input.insertQuote('blocked'), false)
+  b.block.set(undefined)
+  b.snapshot.set({ ...b.snapshot.getSnapshot(), subagent: { address: { mode: 'continuable' } } })
+  assert.equal(h.input.insertQuote('text'), true)
+  assert.equal(editors.at(-1).quoted, 'text')
+  b.snapshot.set({ ...b.snapshot.getSnapshot(), subagent: { address: { mode: 'readonly' } } })
+  assert.equal(h.input.addReferences(refs), false)
+  b.snapshot.set({ ...b.snapshot.getSnapshot(), subagent: null })
+  h.dispose(); await h.closed
+  assert.equal(h.input.canInsertReferences(), false)
+  assert.equal(h.input.insertQuote('stale'), false)
+  assert.equal(h.input.addReferences(refs), false)
 })
 
 test('ready resolving with openState error releases exactly once without sending', async () => {

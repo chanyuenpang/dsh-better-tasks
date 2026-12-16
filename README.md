@@ -4,7 +4,9 @@ DSH 侧栏任务泳道：共享原生 Pin、独立任务输入、Final 预览与
 
 ## 按 DSH 版本安装
 
-**最新分发组合：DSH Desktop `0.2.2-rc.5` + Better Tasks `0.4.9`（GitHub Pre-release）。** 本版沿用 0.4.8 功能，按 rc.5 重建六个 fork；不跨 RC 混装。见 [rc.5 安装说明](<docs/install-rc5.md>)。
+**DSH Desktop `0.3.0-rc.2` 对应 Better Tasks `0.5.1`。** 仅从[该版本的固定组合](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.3.0-rc.2-tasks-v0.5.1>)取完整七包；该组合未公开前，不作为安装入口。见[适配与验包说明](<docs/dsh-0.3.0-rc.2-candidate.md>)。新版使用显式 fork 路径，不能沿用旧版挂载方式。
+
+**DSH Desktop `0.2.2-rc.5` 对应 Better Tasks `0.4.9`（GitHub Pre-release）。** 本版沿用 0.4.8 功能，按 rc.5 重建六个 fork；不跨 RC 混装。见 [rc.5 安装说明](<docs/install-rc5.md>)。
 
 **rc.3 分发组合：DSH Desktop `0.2.2-rc.3` + Better Tasks `0.4.8`（Pre-release）。**
 
@@ -14,6 +16,7 @@ DSH 侧栏任务泳道：共享原生 Pin、独立任务输入、Final 预览与
 
 | DSH Desktop 运行时 | Better Tasks | 完整安装入口 |
 |---|---|---|
+| `0.3.0-rc.2` | `0.5.1` | [目标版验包说明](<docs/dsh-0.3.0-rc.2-candidate.md>)（仅在固定组合公开后安装） |
 | `0.2.2-rc.5` | `0.4.9` | [dsh-v0.2.2-rc.5-tasks-v0.4.9](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.2.2-rc.5-tasks-v0.4.9>)（完整七包） |
 | `0.2.2-rc.3` | `0.4.8` | [dsh-v0.2.2-rc.3-tasks-v0.4.8](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.2.2-rc.3-tasks-v0.4.8>)（拖动排序与整会话区引用、宽度恢复） |
 | `0.2.2-rc.2` | `0.4.1` | [dsh-v0.2.2-rc.2-tasks-v0.4.1](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.2.2-rc.2-tasks-v0.4.1>)（含输入框回退修复） |
@@ -26,7 +29,7 @@ DSH 侧栏任务泳道：共享原生 Pin、独立任务输入、Final 预览与
 
 **实际安装走 [Windows Desktop 安装手册](<docs/install-desktop.md>)。** 旧 Release 内的批量 Desktop CLI 步骤不适用；历史资产保持原样。
 
-1. 选运行时完全匹配的 Release，按 [rc.5 / 0.4.9](<docs/install-rc5.md>)、[rc.3 / 0.4.8](<docs/install-rc3.md>) 或 [rc.2 / 0.4.1](<docs/install.md>) 下载并校验七包、`release-manifest.json`、`SHA256SUMS.txt` 和启动验证记录。
+1. 选运行时完全匹配的 Release，按该行的说明下载并校验七包、`release-manifest.json`、`SHA256SUMS.txt` 和启动验证记录。
 2. 隔离验证目标组合并备份 Profile。六个 fork 是根依赖，只补齐缺失或不匹配的包；主包才走 Desktop 插件管理器。不是每次都重装七包，也不是一次批量安装。
 3. 七包一致后才启用新组合；若需要重启，由用户确认并验收。升级、卸载和故障恢复见[回滚说明](<docs/rollback.md>)。
 
@@ -57,11 +60,12 @@ rc.3 的 HOC 与六个 fork 来源见[0.4.2 适配记录](<docs/dsh-0.2.2-rc.3-s
 
 侧栏新增按钮、调整排版或适配新 DSH 前，先遵循[侧栏排版与适配规范](<docs/sidebar-layout.md>)；数字、原生语义样式与版本合同分层维护。
 
-Use Node **24+** for the source-contract tests (`stripTypeScriptTypes`) and install developer dependencies:
+For the 0.3 line use Node **^24.22.3 or >=26.13.1** and the matching [source archive](<docs/dsh-0.3.0-rc.2-candidate.md>):
 
 ```powershell
 npm ci --ignore-scripts
-npm run test:prepare -- --version 0.2.2-rc.3  # stage pinned, patched TS test sources; does not rebuild fork artifacts
+$env:DSH_FORK_VERSION = '0.3.0-rc.2'
+npm run test:prepare  # stage pinned, patched TS test sources; does not rebuild fork artifacts
 npm test             # build the main client, then run unit/contract tests
 npm run check
 ```

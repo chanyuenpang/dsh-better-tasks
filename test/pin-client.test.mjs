@@ -75,7 +75,7 @@ test('failed unpin clears only pending and retains latest native state without i
   await assert.rejects(work, /offline/)
   assert.deepEqual(f.ids(), ['c', 'a']); assert.deepEqual(f.calls, [['unpin', 'a']])
   assert.deepEqual(f.client.source.getSnapshot().pendingSessionIds, [])
-  assert.equal(f.client.source.getSnapshot().error, 'offline')
+  assert.equal(f.client.source.getSnapshot().error, null, 'operation failure is returned, not stored as service status')
 })
 test('an error after native membership committed cannot roll back the pin', async () => {
   const f = fixture([]); f.pin = async id => { f.set({ pinnedSessionIds: [id] }); throw new Error('local view order failed') }

@@ -2,6 +2,8 @@
 
 ## 当前公开组合与 tag 规则
 
+[DSH 0.3.0-rc.2 / Tasks 0.5.1](<dsh-0.3.0-rc.2-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.2-tasks-v0.5.1`。GitHub Pre-release 分发完整七包；npm 仅分发主包到 `dsh-0.3.0-rc.2`，不移动 `latest`，不代替 GitHub 安装入口。发布前必须同时验证按路径加载的六个入口、实际 served client 哈希与目标 Desktop 的冷启动，不能仅核对包名和版本。
+
 - DSH Desktop：**0.2.2-rc.5**；Better Tasks：**0.4.9**。
 - Git tag / GitHub Release：**`dsh-v0.2.2-rc.5-tasks-v0.4.9`**（Pre-release，GitHub 提供完整七包）。npm 的 `dsh-0.2.2-rc.5` 指向主包 `0.4.9`，`latest` 仍为 `0.4.8`；npm 不是七包安装入口。
 - 操作入口：[Windows Desktop 安装手册](<install-desktop.md>)；[rc.5](<install-rc5.md>)、[rc.3](<install-rc3.md>)、[rc.2](<install.md>)页面用于选包、验包与旧 Release 勘误。历史资产保持不变。
@@ -17,6 +19,8 @@
 - Tasks 0.4.2 是本轮 rc.3 适配候选，见[适配记录](<dsh-0.2.2-rc.3-support.md>)和[候选安装说明](<install-rc3.md>)。公开 rc.2 / Tasks 0.4.1 入口保留；候选的七包与精确 rc.3 启动证据单独交付，不将源码提交或 tag 当成 GitHub/npm 已发布。
 
 ## 本次组合与历史内容
+
+0.5.1 / DSH 0.3.0-rc.2：独立的运行时适配组合，保留原生任务输入、问答结算及任务卡错误反馈；主包显式选择 Profile 中的六个 fork。六包复用已验证的 `0.3.0-rc.2` 归档字节，不重打历史归档，不扩展 Host 会话管理工具。正式组合以随包清单与精确启动证据为准。
 
 0.4.9 / rc.5：保留 0.4.8 功能。六个 fork 沿用 rc.5 隔离候选的归档字节，正式七包重新通过精确 rc.5 Windows Desktop 启动门禁。本轮不纳入其他工作树改动，不安装或重启本机。
 
@@ -42,8 +46,8 @@
 
 1. 确认 GitHub 写权限、源码提交和目标运行时。保留用户未提交的工作，仅显式暂存本次发布文件。
 2. 完成全部代码与文档改动，更新目标版本的验包页、[Windows Desktop 安装手册](<install-desktop.md>)、[回滚说明](<rollback.md>)、兼容矩阵和 lockfile 根版本，然后统一验证。发行包的 `INSTALL.md` 应链接到本次版本验包页及维护中的 Desktop 操作手册，避免旧资产里的操作命令成为唯一入口。
-3. Node 24+ 下准备测试源码并运行 `npm run test:prepare -- --version 0.2.2-rc.3`、`npm test`、`npm run check`；对目标线运行 `node scripts/check-upstream-contract.mjs --from-tag 0.2.2-rc.3 --to-tag 0.2.2-rc.3 --version 0.2.2-rc.3`。测试源码默认线由 source lock 管理，与发布线必须分别说明。
-4. 使用已审查的目标线六个 fork，检查每个包内客户端与 [fork 构建产物](<../forks-0.2.2-rc.3/>) 的哈希一致。不要误打包 npm 官方未修改模块。只有需要改变 fork 字节时才重建 fork，并重新记录来源。
+3. 使用目标 Desktop 对应的 Node，在构建和测试前显式设置 `DSH_FORK_VERSION`。运行 `npm run test:prepare`（已执行相同版本 `npm run build:fork` 时不重复）、`npm test`、`npm run check`，再运行 `node scripts/check-upstream-contract.mjs --from-tag <目标版本> --to-tag <目标版本> --version <目标版本>`。默认 source lock 为历史基线，不自动选择最新候选。
+4. 使用已审查的目标线六个 fork，检查每个包内客户端与 `forks-<目标版本>/` 的哈希一致。不要误打包 npm 官方未修改模块。只有需要改变 fork 字节时才重建 fork，并重新记录来源。
 5. 在新的 `releases/<组合tag>/` 打包插件本体一次；其余六包复制已验证字节。检查所有 tar 路径和包名、版本、许可、依赖、bundle patch、源码与客户端哈希。公开包仅含代码、文档和许可证，禁止任何 Profile、凭据、Session、日志、备份或工作流状态。
 6. 生成 `release-manifest.json`：组合 tag、两种版本、上游来源、七个文件名/大小/archiveSha256/clientSha256。只用相对文件名，不泄露本机路径。生成 `SHA256SUMS.txt`，附 `INSTALL.md`、`ROLLBACK.md` 和脱敏 `validation.json`。清单副本保存在 provenance 下供源码 tag 追溯。
 

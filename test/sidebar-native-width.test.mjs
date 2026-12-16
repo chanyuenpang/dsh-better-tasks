@@ -11,5 +11,7 @@ test('native workspace region stretches across the resized sidebar without requi
   assert.match(panel, /display:flex;/)
   assert.match(panel, /flex-direction:column;/)
   assert.match(panel, /min-width:0;/)
-  assert.match(source, /view === 'native' \? renderSlot\('sidebar.workspaces'/)
+  assert.match(source, /view === 'native' \? workspace\(\)/)
+  assert.match(source, /const workspace = \(\) => renderSlot\('sidebar.workspaces',[\s\S]*?\{ hookContext \}/)
+  assert.match(source, /\.dbt-region-panel\[data-view="native"\]\{container-type:size\}/)
 })

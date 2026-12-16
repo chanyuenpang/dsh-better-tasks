@@ -4,6 +4,8 @@
 
 ## 1. 判断需要换哪些包
 
+[0.3.0-rc.2 / Tasks 0.5.1](<dsh-0.3.0-rc.2-candidate.md>) 须选同一公开组合 Release。升级前停用旧组合。新版 bundle 从主包的补丁目录以 `../../@deepseek-ai/dsh-client-ui-<slug>/lib/index.js` 显式定位六个同级根依赖。按包名挂载可能仍加载内置包；不要把 Profile 补丁的 `./node_modules/` 示例照搬进主包。必须核对浏览器实际使用的包及哈希，不要手动复写 Profile 行或给旧组合加豁免。
+
 1. 在 Desktop「关于」确认**正在运行**的完整 DSH 版本；用实际 Profile 目录（Agent 可读 `DSH_PROFILE_DIR`），不要从全局 `dsh`、默认目录或包名猜测。按 [README 的兼容表](<../README.md#按-dsh-版本安装>)选同一运行时的 GitHub Release。
 2. 下载同一组合的七个 `.tgz`、`release-manifest.json`、`SHA256SUMS.txt` 和随包验证记录。核对两种版本、包名、归档 SHA-256 及精确冷启动结果。然后对照真实 Profile 根依赖和实际安装的 `lib/client.js` 校验六个 fork 的版本与客户端 SHA-256；同版本号不代表同字节。新装、缺失或来源无法确认的 fork 按不匹配处理。
 

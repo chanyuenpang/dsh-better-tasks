@@ -27,7 +27,7 @@ import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promi
 import { existsSync } from 'node:fs'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { applyPatch, createTwoFilesPatch, parsePatch } from 'diff'
@@ -88,7 +88,8 @@ async function resolveSourceRoot() {
   if (!existsSync(repoRoot)) {
     console.log(`extracting ${tag} source to ${cache}`)
     await mkdir(cache, { recursive: true })
-    await run('tar', ['-xzf', tarball, '-C', cache])
+    // Avoid GNU tar's drive-letter remote syntax without flags that bsdtar rejects.
+    await run('tar', ['-xzf', basename(tarball), '-C', cache], { cwd: dirname(tarball) })
   }
   return repoRoot
 }
@@ -134,6 +135,9 @@ async function stage() {
   if (existsSync(join(sourceRoot, 'packages', 'client', 'modules', 'src', 'assets.ts'))) {
     await cp(join(sourceRoot, 'packages', 'client', 'modules', 'src', 'assets.ts'), join(buildRoot, 'packages', 'client', 'modules', 'src', 'assets.ts'))
   }
+  // 0.3: the official preset shares chunk naming and validation with client-modules.
+  const chunks = 'packages/client/modules/src/chunks.ts'
+  if (existsSync(join(sourceRoot, chunks))) await cp(join(sourceRoot, chunks), join(buildRoot, chunks))
   await cp(join(sourceRoot, 'packages', 'client', 'web', 'src', 'platform.ts'), join(buildRoot, 'packages', 'client', 'web', 'src', 'platform.ts'))
   for (const name of await readdir(sourceRoot)) {
     if (/^tsconfig.*\.json$/.test(name)) await cp(join(sourceRoot, name), join(buildRoot, name))
@@ -169,6 +173,17 @@ async function stage() {
     }
   }
 
+  // 0.3 inlines text-search. Its npm import must resolve from the standalone
+  // install, not from the pristine tag cache (which has no node_modules).
+  const search = 'packages/util/text-search'
+  if (existsSync(join(sourceRoot, search, 'package.json'))) {
+    const { dependencies } = JSON.parse(await readFile(join(sourceRoot, search, 'package.json'), 'utf8'))
+    if (dependencies?.fuzzysort) {
+      toolchain.fuzzysort = dependencies.fuzzysort
+      await cp(join(sourceRoot, search, 'src'), join(buildRoot, search, 'src'), { recursive: true })
+    }
+  }
+
   // Fix 2: repoint the copied `paths` at the extracted tag source. Rewriting the
   // values is equivalent to the monorepo layout without copying hundreds of
   // packages, and every `--build` re-derives it from the vendored tarball.
@@ -179,7 +194,10 @@ async function stage() {
     const configPath = join(buildRoot, name)
     const text = await readFile(configPath, 'utf8')
     if (!text.includes('./packages/')) continue
-    await writeFile(configPath, text.replace(/(["'])\.\/packages\//g, (_m, quote) => `${quote}${slash(sourceRoot)}/packages/`))
+    const config = text.replace(/(["'])\.\/packages\//g, (_m, quote) => `${quote}${slash(sourceRoot)}/packages/`)
+    await writeFile(configPath, existsSync(join(buildRoot, search, 'src'))
+      ? config.replaceAll(`${slash(sourceRoot)}/${search}/src`, `${slash(buildRoot)}/${search}/src`)
+      : config)
   }
 
   for (const slug of slugs) {
@@ -490,9 +508,9 @@ async function build() {
     // that only exists in our layer.
     const overlayFiles = await applyOverlay(slug)
     await applyRecordedPatches(slug)
-    const tsdown = await run('npx', ['tsdown', '--config', 'tsdown.build.ts'], {
+    // Run the staged tool with this exact Node, not npx's potentially older runtime.
+    const tsdown = await run(process.execPath, [join(buildRoot, 'node_modules/tsdown/dist/run.mjs'), '--config', 'tsdown.build.ts'], {
       cwd: join(buildRoot, 'packages', 'client', slug),
-      shell: true,
       env,
     })
     // rolldown does NOT fail an unresolvable bare import: tsdown decides the

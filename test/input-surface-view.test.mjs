@@ -8,7 +8,9 @@ const ts = createRequire(new URL('../.srcbuild/package.json', import.meta.url))(
 const base = '../.srcbuild/packages/client/ui-conversation/src/client/input/'
 const source = readFileSync(new URL(base + 'InputSurfaceView.tsx', import.meta.url), 'utf8')
 const css = readFileSync(new URL(base + 'InputSurfaceView.module.css', import.meta.url), 'utf8')
-const original = readFileSync(new URL('../releases/0.2.8-desktop-selection/better-tasks/package/src/client.js', import.meta.url), 'utf8')
+// The original compact-send glyph is a fixed contract. Do not read a private
+// or ignored historical release directory just to obtain this one literal.
+const originalSendPath = 'M8.3125 0.980183C8.66767 1.0531 8.97902 1.20418 9.2627 1.43233C9.48724 1.61297 9.73029 1.85793 9.97949 2.10714L14.707 6.83468L13.293 8.24874L9 3.95577V15.0417H7V3.95577L2.70703 8.24874L1.29297 6.83468L6.02051 2.10714C6.26971 1.85793 6.51277 1.61297 6.7373 1.43233C6.97662 1.23986 7.28445 1.04402 7.6875 0.980183C7.8973 0.947006 8.1031 0.95516 8.3125 0.980183Z'
 const compiled = ts.transpileModule(source, { fileName: 'InputSurfaceView.tsx', compilerOptions: {
   target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
 } }).outputText
@@ -36,6 +38,7 @@ function fixture(options = {}) {
     arbitrate: (key, composing) => { calls.push(['arbitrate', key, composing]); return arbitrateImpl(key) },
     space: () => false, dismissPopup: () => calls.push(['dismissPopup']), notify: (...args) => calls.push(['notify', ...args]),
     paste: text => calls.push(['paste', text]),
+    recallHistory: direction => { calls.push(['history', direction]); return true },
   }
   const surface = { shell, id: 'card-one', gate,
     trigger: { menu, launcher, headers: store(new Map()), View: 'MenuView',
@@ -69,10 +72,10 @@ function fixture(options = {}) {
   const classes = new Proxy({}, { get: (_, key) => String(key) })
   const dependencies = {
     react, 'react/jsx-runtime': { jsx: element, jsxs: element, Fragment: 'fragment' },
-    '@deepseek-ai/dsh-client-ui-primitives': { Tooltip: 'Tooltip', IconPlusOutline16: 'IconPlusOutline16' },
+    '@deepseek-ai/dsh-client-ui-primitives/client': { Tooltip: 'Tooltip', IconPlusOutline16: 'IconPlusOutline16' },
     './editor/DraftEditor.tsx': { DraftEditor: 'DraftEditor' },
     './editor/keymap.ts': { registerComposerKeymap: (_, handlers) => { keymap = handlers; return () => {} } },
-    './InputSurfaceView.module.css': { default: classes },
+    './InputSurfaceView.module.css': { __esModule: true, default: classes },
   }
   const module = { exports: {} }
   new Function('module', 'exports', 'require', 'document', 'Date', compiled)(module, module.exports,
@@ -122,6 +125,14 @@ function fixture(options = {}) {
   }
 }
 
+test('0.3 composer history is routed to the card editor only while available', () => {
+  const f = fixture()
+  assert.equal(f.keymap().recallHistory('older'), true)
+  f.setAvailable(false)
+  assert.equal(f.keymap().recallHistory('newer'), false)
+  assert.deepEqual(f.calls.filter(([key]) => key === 'history'), [['history', 'older']])
+})
+
 test('original compact chrome uses one plus and one icon send with 500ms tooltips and editor-first order', () => {
   const f = fixture()
   assert.equal(f.nodes(n => n.type === 'button').length, 2)
@@ -133,7 +144,7 @@ test('original compact chrome uses one plus and one icon send with 500ms tooltip
   const glyph = all(plus, n => n.type === 'svg' || n.type === 'IconPlusOutline16')[0]
   assert.ok(glyph); assert.equal(Number(glyph.props.width ?? glyph.props.size), 14)
   const path = all(send, n => n.type === 'path')[0].props.d
-  assert.equal(path, original.match(/d: '(M8\.3125[^']+)'/)[1])
+  assert.equal(path, originalSendPath)
   const children = f.one(n => n.props?.['data-composer-card'] !== undefined).props.children
   assert.equal(children[0].props.children.type, 'DraftEditor')
   assert.equal(children[1].props.className, 'picker'); assert.equal(children.at(-1).props.className, 'actions')

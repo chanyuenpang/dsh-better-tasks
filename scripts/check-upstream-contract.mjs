@@ -38,7 +38,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -73,7 +73,9 @@ async function sourceTreeFor(version) {
   }
   await mkdir(cache, { recursive: true })
   console.log('extracting ' + tag + ' source to ' + cache)
-  await run('tar', ['--force-local', '-xzf', tarball, '-C', cache])
+  // A relative archive name avoids GNU tar treating a Windows drive letter
+  // as a remote host, without using --force-local (unsupported by bsdtar).
+  await run('tar', ['-xzf', basename(tarball), '-C', cache], { cwd: dirname(tarball) })
   return repoRoot
 }
 

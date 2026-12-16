@@ -57,7 +57,8 @@ test('only duplicate pin copy is removed; official labels and accepted appearanc
   assert.match(browser, /orderedRows\.filter\(row => sessionInActivityRange/)
   assert.match(browser, /sessionDragOrder\(sessionIds, orderedRows, activeDrag, over\)/)
   assert.match(browser, /useProjectAppearances\(\)/)
-  assert.match(browser, /session\.retainedBy\.mainView/)
+  assert.match(browser, /currentRowSessionId\(list\)/)
+  assert.match(await read('tree.ts'), /row\.retainedBy\.mainView/)
   assert.match(browser, /usePanelInfo\(info => info\.activePanelId !== null\)/)
 })
 

@@ -1,5 +1,7 @@
 # 升级到新的 dsh 版本 — forward + 契约漂移检查
 
+> **Windows Desktop 从[原生冷启动操作手册](desktop-startup-gate.md)开始。** 以下 0.2.x 示例仅解释源码迁移。先完成最终七包再启动，不使用历史 CLI / Web / layer-split 探针作为放行依据。
+
 > English abstract: the six client UI forks are split into an **a layer** (our own files,
 > `src-overlay/<slug>/`) and a **b layer** (pristine upstream source). A dsh upgrade is a
 > forward, not a merge: vendor the tag, ask `scripts/check-upstream-contract.mjs` whether the
@@ -26,7 +28,8 @@ $ver = '0.2.2-rc.1'                      # 例：未来版本
 $tag = "dsh-v$ver"
 
 # 2) 抓 tag 源码并 vendor（§2）
-# 3) 更新 provenance/source.lock.json（tag / version / commit / tarballSha256）
+# 3) 登记 provenance/versions.json，保留历史 source.lock.json
+$env:DSH_FORK_VERSION = $ver
 
 # 4) 契约漂移报告 —— 先看这个，再决定要不要动代码（§3）
 npm run check:contract -- --from-tag <上一个版本> --to-tag $ver
@@ -35,7 +38,8 @@ npm run check:contract -- --from-tag <上一个版本> --to-tag $ver
 node scripts/build-forks-from-source.mjs --build
 
 # 6) 校验产物身份
-node scripts/verify-forks-0.2.0.mjs --write
+npm test
+npm run check
 
 # 7) 打包
 ./scripts/pack-forks.ps1 -Version $ver
@@ -43,7 +47,7 @@ node scripts/verify-forks-0.2.0.mjs --write
 # 8) 沙盒冷启动门禁（§6），通过后才允许真机安装
 ```
 
-判定：**第 4 步输出 `VERDICT: attachable` 且没有 REVIEW 项时，本轮不需要编辑任何一行代码。**
+判定：`attachable` 只说明接点仍在，不代替 UI/Host 差异复核、版本锁、七包审计及原生冷启动。
 
 ---
 
@@ -85,12 +89,12 @@ curl.exe -sS -L -C - --max-time 300 -o "$env:TEMP/$tag.tar.gz" `
 然后：
 
 1. `third_party/source/<tag>.tar.gz`（vendored，构建脚本会校验 sha256）；
-2. 更新 `provenance/source.lock.json`：
+2. 更新 `provenance/versions.json` 的目标条目（不改历史默认锁）：
    ```jsonc
    {
      "tag": "dsh-v0.2.2-rc.1",
      "version": "0.2.2-rc.1",
-     "commit": "<桌面端 manifest 的 dshBuildCommit，或已知的 tag sha>",
+      "commit": "<上游源码 tag 的 commit；与 Desktop 构建标识分开>",
      "tarball":        "https://codeload.github.com/.../<tag>",
      "tarballSha256":  "<sha256>",
      "vendoredTarball": "third_party/source/<tag>.tar.gz"
@@ -129,7 +133,7 @@ npm run check:contract -- --from-tag 0.2.1-rc.2 --to-tag 0.2.2-rc.1 -- --json re
 | `VERDICT: incompatible` | 某模块消失或丢了我们在用的导出 | 按输出的文件清单改 a 层，**不要改报告** |
 | `REVIEW <path>` | 该模块被我们整模块接管，而上游这次也改了它 | forward 仍能过；发布前人工 diff 该模块 |
 
-`--from` 必须是 a 层所依据的 tag（`provenance/source.lock.json` 的 `version`）；
+`--from` 必须是 a 层所依据的源码树（核实实际移植基线，不默认用历史锁）；
 从其它版本起跑时检查器会打印警告，因为已经吸收的漂移会被误报成新漂移。
 
 历史参考（0.2.1-rc.2 → 0.2.2-rc.1 实测）：a 层依赖 10 个上游内部模块，3 个逐字节未变、
@@ -213,28 +217,7 @@ git apply --directory=.srcbuild --reject -C1 --whitespace=nowarn `
 `releases/<version>-forks/deepseek-ai-dsh-client-<slug>-<version>.tgz` +
 `candidates.json`（含 `archiveSha256` / `clientSha256`）。
 
-**沙盒冷启动门禁**（真机安装前的强制步骤）：
-
-```powershell
-node scripts/prepare-layer-split-sandbox.mjs          # 独立 DSH_HOME + profile，禁用 dsh-cindy-host
-# 在沙盒 profile 里安装 six fork tarball + @veewo/dsh-better-tasks
-./scripts/layer-split-startup-gate.ps1 -Sandbox sandbox/.desktop-layer-split -SettleSeconds 45
-```
-
-判据（全绿才算过）：进程存活、自己拥有监听端口、日志出现 `dsh web: http://…`、页面含
-`__DSH_BOOT__`、六个 fork 都出现在 boot manifest、stderr 无致命标记、退出后端口已释放。
-
-### 6.1 重打包 better-tasks
-
-`peerDependencies` 的 `@deepseek-ai/dsh-session-query` / `dsh-storage-domain` 要覆盖新运行时
-（上游是精确版本时必须改，否则 `dsh plugin add` 直接 `installation rejected`）：
-
-```jsonc
-"peerDependencies": {
-  "@deepseek-ai/dsh-session-query": ">=0.2.0-rc.2 <0.3.0-0",
-  "@deepseek-ai/dsh-storage-domain": ">=0.2.0-rc.2 <0.3.0-0"
-}
-```
+主包 `engines.dsh`、`dsh-session-query` 和 `dsh-storage-domain` peer 与锁文件精确匹配目标 RC。按[发布规范](release.md)审计最终七包，再走[原生 Desktop 门禁](desktop-startup-gate.md)。仅监听成功、boot 含模块名或磁盘哈希一致不足以放行。
 
 ---
 
@@ -254,20 +237,7 @@ publicHoistPattern:           # 只允许这六个占根部，核心行才会加
   - '@deepseek-ai/dsh-client-ui-conversation'
 ```
 
-> 换 linker 或改 hoist 模式后 pnpm 会要求删掉 `node_modules` 重建
-> （非 TTY 下会直接 `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY`）：先删 `node_modules` 与
-> `pnpm-lock.yaml` 再重装。
-
-**验证只能用真实桌面应用**。`dsh --profile X --port N` 走的是纯 web host
-（`dsh-desktop-host/lib/cli.js`），不安装桌面 shell 的模块路由，会给出假绿 ——
-这是 0.2.1 迁移里踩过的最大坑。
-
-```powershell
-./scripts/desktop-probe.ps1 -SourceProfile <profile>
-```
-
-判据：`desktop probe: PASS`、boot manifest 里出现全部已安装 client 插件。
-再核对 fork 字节是否就是本次构建（`clientSha256` 来自 `candidates.json`）：
+禁止删除真实依赖树或锁来绕过 linker 冲突。按[安装手册](install-desktop.md)检查备份、权限、真实组合和启动证据。以下只示范单个文件核验，七包均须对照 `release-manifest.json`：
 
 ```powershell
 Get-FileHash "<profile>\node_modules\@deepseek-ai\dsh-client-ui-layout\lib\client.js" -Algorithm SHA256
@@ -281,21 +251,18 @@ Get-FileHash "<profile>\node_modules\@deepseek-ai\dsh-client-ui-layout\lib\clien
 |---|---|---|
 | `startup failed: 1 required plugin did not activate`；`failed to import: Cannot find package '@deepseek-ai/cordis'` | profile 根部有核心包副本 | 改 `isolated`，确认根部 `@deepseek-ai` 只剩六个 fork（+ 插件自身） |
 | `web boot: N entries did not activate`，`ui-skill`/`ui-reference`/`ui-secret-mask`/`ui-goal` failed | fork 是上一代构建，缺新导出 | 重建 fork；契约检查器会先报出消失的导出 |
-| `dsh: installation rejected: ... is incompatible with dsh X` | `peerDependencies` 是精确版本 | 放宽 peer 区间 |
-| `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY` | 换 linker 需重建 node_modules | 手动删 `node_modules` + lock 后重装 |
+| `dsh: installation rejected: ... is incompatible with dsh X` | 目标版本不匹配 | 按目标重建，不放宽或豁免 |
+| `ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY` | linker 不匹配 | 停止写入，在独立新目录评估迁移 |
 | `tsdown: cannot read <dir>/package.json` | `clientBundle` 第一参已是目录 | 生成配置用 `import.meta.dirname` |
 | `Cannot find module .../scripts/experimental-package-policy.ts` | 预设新增内部依赖 | `stage()` 补拷 |
 | 沙盒装完但字节对不上 | pnpm 复用了旧 tarball 缓存 | `pnpm install --force`，或重建沙盒目录 |
-| CLI 沙盒 PASS 但真机崩 | CLI 路径不装模块路由 | 只用 `desktop-probe.ps1` 或 `layer-split-startup-gate.ps1` |
+| CLI 沙盒 PASS 但真机崩 | CLI 路径不装桌面模块路由 | 走[原生门禁](desktop-startup-gate.md)检查实际渲染器 |
 
 ---
 
 ## 9. 回滚
 
-- 代码：`git checkout <上一个 tag>`；
-- profile：升级前备份 `<profile>` 的 `package.json` / `cordis.patch.yml` / `pnpm-workspace.yaml`，
-  回滚时覆盖回去并删 `node_modules`；
-- 运行中出问题：把 `<profile>/node_modules` 改名，应用会退回纯 stock 树。
+见[回滚手册](rollback.md)。不要在运行中的真实 Profile 删除或改名依赖目录。
 
 ---
 
@@ -303,7 +270,7 @@ Get-FileHash "<profile>\node_modules\@deepseek-ai\dsh-client-ui-layout\lib\clien
 
 | 路径 | 作用 |
 |---|---|
-| `provenance/source.lock.json` | 上游 tag / sha256 / 构建工具链（构建管线与契约检查的唯一输入） |
+| `provenance/versions.json` | 各目标 tag / sha256 / 构建工具链；`source.lock.json` 仅为历史默认值 |
 | `third_party/source/<tag>.tar.gz` | vendored 上游源码 |
 | `third_party/<slug>/<version>/package/` | 各 fork 对应的官方基线字节（externals 校验用） |
 | `src-overlay/<slug>/**` | **a 层**：我们自己的源码与整模块接管 |
@@ -314,6 +281,5 @@ Get-FileHash "<profile>\node_modules\@deepseek-ai\dsh-client-ui-layout\lib\clien
 | `scripts/check-upstream-contract.mjs` | **契约漂移报告** |
 | `scripts/build-forks-from-source.mjs` | stage / overlay / apply / build / emit-patch 全流程 |
 | `scripts/pack-forks.ps1` | 官方字节 + fork 产物 → tarball |
-| `scripts/desktop-probe.ps1` | 真机启动探针 |
-| `scripts/prepare-layer-split-sandbox.mjs` + `scripts/layer-split-startup-gate.ps1` | 沙盒冷启动门禁 |
+| `scripts/desktop-gate/` | [原生冷启动门禁](desktop-startup-gate.md) |
 | `docs/fork-layers.md` | a/b 层边界与例外清单 |

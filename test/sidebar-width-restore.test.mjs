@@ -6,7 +6,7 @@ import { stripTypeScriptTypes } from 'node:module'
 // Focused owner contracts for the explicitly staged runtime-matched sources.
 // No browser/profile, React rendering, visual measurements or real storage are exercised.
 const root = '.srcbuild/packages/client/ui-layout/src/client/'
-const testSourceVersion = process.env.DSH_FORK_VERSION ?? '0.3.0-rc.2'
+const testSourceVersion = process.env.DSH_FORK_VERSION ?? JSON.parse(readFileSync('package.json', 'utf8')).engines.dsh
 assert.equal(JSON.parse(readFileSync('.srcbuild/package.json', 'utf8')).version, testSourceVersion)
 const columnsText = readFileSync(root + 'columns.ts', 'utf8')
 const storesText = readFileSync(root + 'stores.ts', 'utf8')

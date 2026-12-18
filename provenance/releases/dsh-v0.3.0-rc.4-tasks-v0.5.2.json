@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "dsh-v0.3.0-rc.4-tasks-v0.5.2",
+  "dshVersion": "0.3.0-rc.4",
+  "tasksVersion": "0.5.2",
+  "publication": "GitHub Pre-release",
+  "upstream": {
+    "tag": "dsh-v0.3.0-rc.4",
+    "commit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+    "sourceTarball": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.3.0-rc.4",
+    "sourceSha256": "b572e809f36f597a37d9a4fb6071e75f808b499607458b6e5708f4e910fdb35e"
+  },
+  "assets": [
+    {
+      "slug": "ui-layout",
+      "name": "@deepseek-ai/dsh-client-ui-layout",
+      "version": "0.3.0-rc.4",
+      "filename": "deepseek-ai-dsh-client-ui-layout-0.3.0-rc.4.tgz",
+      "size": 72956,
+      "archiveSha256": "73b1534a656724a0d51ab8a80142c82a0190d316636206cb2ba1adea8d7e5c6a",
+      "clientSha256": "1f879e5f41f2734f1b4d0f8ac64cff82ba4989ff8da4c4ad6a455a8d67a1d698",
+      "officialArchiveSha256": "82f573ff28a747a1d33fbf358dc6fc80f15702bbc0f846c194262f19ba601794"
+    },
+    {
+      "slug": "ui-workspace",
+      "name": "@deepseek-ai/dsh-client-ui-workspace",
+      "version": "0.3.0-rc.4",
+      "filename": "deepseek-ai-dsh-client-ui-workspace-0.3.0-rc.4.tgz",
+      "size": 384808,
+      "archiveSha256": "2061ba8aa86ac6c680fc8dae80ad14dd75f10fc46c7c2be3253d481e97873222",
+      "clientSha256": "be87adb58f8617f7cfbb03e60792200e98a63372b338ef962e4e70404d3f32c6",
+      "officialArchiveSha256": "72d11662575522e45523c96550e5f374fb6e26104e8bef4c93bb31dd6f4b1851"
+    },
+    {
+      "slug": "ui-user-questions",
+      "name": "@deepseek-ai/dsh-client-ui-user-questions",
+      "version": "0.3.0-rc.4",
+      "filename": "deepseek-ai-dsh-client-ui-user-questions-0.3.0-rc.4.tgz",
+      "size": 143970,
+      "archiveSha256": "14563c7e7e80138599f04aca601e3c11f638849ab4173a3de9cf8d071a975070",
+      "clientSha256": "2cf0dc039efdd2b5b7313e136d9c9211d83c6c871d4e860aeb1c95d8ad89119d",
+      "officialArchiveSha256": "de5d199e3f6a90a9261cf19265242a2968225e66aa68e9b20317258887159741"
+    },
+    {
+      "slug": "ui-input-trigger",
+      "name": "@deepseek-ai/dsh-client-ui-input-trigger",
+      "version": "0.3.0-rc.4",
+      "filename": "deepseek-ai-dsh-client-ui-input-trigger-0.3.0-rc.4.tgz",
+      "size": 95203,
+      "archiveSha256": "cf3ca84f7894a1d9c322b4788f7abb0eba6d2554d7f3660e7af811ae65ab6c96",
+      "clientSha256": "39884b2d85909c80d4c64f697190633176113e757d3267f5d3a39a11b8d5f54a",
+      "officialArchiveSha256": "649a3f0ccdbd48546303969372132aaf908e059f458e23fd7d95424b5aeb6ace"
+    },
+    {
+      "slug": "ui-commands",
+      "name": "@deepseek-ai/dsh-client-ui-commands",
+      "version": "0.3.0-rc.4",
+      "filename": "deepseek-ai-dsh-client-ui-commands-0.3.0-rc.4.tgz",
+      "size": 129520,
+      "archiveSha256": "401d84bdd4d5fcabcc6650b701fee332ad9d423f6dfab88233440db9de50810f",
+      "clientSha256": "2e66de0ca81d6ef3d09d97f0ecf66830decb911e5b5e5f7c66e23dc416f89996",
+      "officialArchiveSha256": "b6fe64e26384ca98c96c8499a4bc3b30c335529ca1789a78db3b891b3f935832"
+    },
+    {
+      "slug": "ui-conversation",
+      "name": "@deepseek-ai/dsh-client-ui-conversation",
+      "version": "0.3.0-rc.4",
+      "filename": "deepseek-ai-dsh-client-ui-conversation-0.3.0-rc.4.tgz",
+      "size": 979074,
+      "archiveSha256": "b56e84da25c4d195557943e9d93983191cb534b5c2614f2f812e04fc8da9d6a5",
+      "clientSha256": "2f508bc7141c5436cf7c8e1ade7b5098b2df835f27c383812b020a9ba4e20c5a",
+      "officialArchiveSha256": "12fefb6afaac66c165b334942aa2f9a20fcbaaeb13bdcd5bee2f537db08e5611"
+    },
+    {
+      "slug": "better-tasks",
+      "name": "@veewo/dsh-better-tasks",
+      "version": "0.5.2",
+      "filename": "veewo-dsh-better-tasks-0.5.2.tgz",
+      "size": 169878,
+      "archiveSha256": "a396b9d111cb2ec46c56d6a694eb31bee3278bba113d3d9798140cfe7f3659c9",
+      "clientSha256": "9ec1f2f3d432ec76b82ef305fc5edf6eac6fc9d799b78141774982293d0e5c69"
+    }
+  ]
+}

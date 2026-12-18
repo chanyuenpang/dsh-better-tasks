@@ -17,6 +17,7 @@
 
 ## Desktop installation entry point
 
+- For every Windows Desktop adaptation, read [the native startup gate](<docs/desktop-startup-gate.md>) first. Use `scripts/desktop-gate/` with a fresh isolated profile and the signed installed target. CLI/Web-only probes, legacy desktop-probe/layer-split scripts, boot manifests and disk hashes alone are not this gate. Keep this route and its sanitized evidence up to date when it changes.
 - Follow the current [Windows Desktop installation runbook](<docs/install-desktop.md>) before installing, upgrading, or rolling back Better Tasks, even if an old Release asset says otherwise.
 - The Desktop `desktop` profile is Electron-managed. Do not use the Desktop CLI as an installer or present native-named forks to Plugin Manager as bundles. Use Plugin Manager for the Better Tasks main package, and use the explicitly authorized, scoped root-dependency procedure only for missing or mismatched forks. Complete the startup gate and verify the installed seven-package composition before enabling a newly assembled bundle. Do not repeat installation or request additional authorization for packages that already match.
 

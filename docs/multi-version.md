@@ -1,5 +1,7 @@
 # 多版本支持：同一插件，多条 dsh 线
 
+> 下文是 0.2.x 的历史分层设计。0.3.x 主包也锁定运行时，不能跨线混用。当前 Windows 验证看[原生门禁](desktop-startup-gate.md)，安装看[Desktop 手册](install-desktop.md)。
+
 > English abstract: the six client-UI forks replace app-owned modules, so fork bytes are
 > only valid against the exact upstream line they were built from. Supporting a second
 > machine on a different dsh runtime therefore means building and releasing a **second
@@ -155,18 +157,7 @@ node scripts/check-upstream-contract.mjs --from-tag $ver --to-tag $ver --version
 
 ## 5. 沙盒门禁（真机安装前的强制步骤）
 
-```powershell
-node scripts/prepare-layer-split-sandbox.mjs `
-  "sandbox/.desktop-rc2-gate" "releases/0.2.2-rc.2-forks" 39433
-# 安装沙盒 profile 依赖（pnpm 用 runtime 自带的 11.28.5）
-./scripts/layer-split-startup-gate.ps1 -Sandbox "sandbox\.desktop-rc2-gate" -SettleSeconds 60
-```
-
-每个沙盒有自己的 `DSH_HOME`、profile、Session 存储、Electron user-data 和端口，
-`dsh-cindy-host` 一律 `disabled: true`，`webserver` 绑定 `127.0.0.1`。
-
-判据（全绿才算过）：`result: PASS`、`bootMarker: true`、`manifestOk: true`、
-`missing: []`、`fatalStderr: []`、`cleanupPidsRemaining: []`。
+使用[原生 Desktop 冷启动操作手册](desktop-startup-gate.md)。旧版 bootMarker 和 manifestOk 不能证明渲染器已激活或七个响应与候选一致。
 
 > 沙盒前先确认 profile 根部的 `@deepseek-ai` 只有六个 fork（+ `schemastery`）。
 > `publicHoistPattern` 写错（例如重复 `ui-` 前缀）不会报错，但六个 fork 不会 hoist，
@@ -187,7 +178,7 @@ node scripts/prepare-layer-split-sandbox.mjs `
 | 装了插件但界面没变 | `publicHoistPattern` 名字写错或 linker 不是 `isolated` | 按 §6 检查，profile 根部应只有六个 fork |
 | fork 产物比上一线小 ~30% | rc.2 预设加了 `minify`（保留标识符） | 正常；用 §4 确认我们的标识符还在 |
 | 补丁报 "changed shape on this line" | 整文件替换型 hunk 行数对不上 | `--emit-patch <slug>` 重新导出该线补丁 |
-| `dsh: installation rejected: ... incompatible with dsh` | peer 区间不覆盖该线 | 放宽插件 `peerDependencies` 后重打包 |
+| `dsh: installation rejected: ... incompatible with dsh` | 目标不匹配 | 重新适配精确目标并验证，不放宽版本 |
 
 ## 8. 文件地图（相对本文档新增/变更）
 
@@ -197,8 +188,7 @@ node scripts/prepare-layer-split-sandbox.mjs `
 | `scripts/fork-versions.mjs` | 版本解析：`--version` → `DSH_FORK_VERSION` → `source.lock.json` |
 | `scripts/build-forks-from-source.mjs` | 支持 `--version` / `--variant`；补丁按线优先、按序回退 |
 | `scripts/check-upstream-contract.mjs` | 支持 `--version`；扫 overlay 时排除变体兄弟目录 |
-| `scripts/prepare-layer-split-sandbox.mjs` | 支持 `<sandbox> <release> <port>` |
-| `scripts/layer-split-startup-gate.ps1` | 从 `baseline.json` 读端口 |
+| `scripts/desktop-gate/` | 原生 Desktop 隔离验证入口 |
 | `src-overlay/<slug>/<variant>/**` | 逐线分叉的 a 层（本仓库：`ui-workspace`、`ui-conversation` 的 `0.2.2-rc.2`；rc.3 复用） |
 | `src-patches/<slug>/<version>-better-tasks.patch` | 逐线补丁（本仓库：`0.2.2-rc.1` 共享、`0.2.2-rc.3` 独立） |
 | `third_party/source/dsh-v0.2.2-rc.2.tar.gz` | rc.2 vendored 源码（sha256 已校验） |

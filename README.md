@@ -4,7 +4,7 @@ DSH 侧栏任务泳道：共享原生 Pin、独立任务输入、Final 预览与
 
 ## 按 DSH 版本安装
 
-**DSH Desktop `0.3.0-rc.2` 对应 Better Tasks `0.5.1`。** 仅从[该版本的固定组合](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.3.0-rc.2-tasks-v0.5.1>)取完整七包；该组合未公开前，不作为安装入口。见[适配与验包说明](<docs/dsh-0.3.0-rc.2-candidate.md>)。新版使用显式 fork 路径，不能沿用旧版挂载方式。
+**DSH Desktop `0.3.0-rc.4` 对应 Better Tasks `0.5.2`。** [下载完整七包](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.3.0-rc.4-tasks-v0.5.2>) · [适配与验包记录](<docs/dsh-0.3.0-rc.4-candidate.md>)。六个 fork 必须与运行时完全匹配，不能沿用 rc.3 归档。
 
 **DSH Desktop `0.2.2-rc.5` 对应 Better Tasks `0.4.9`（GitHub Pre-release）。** 本版沿用 0.4.8 功能，按 rc.5 重建六个 fork；不跨 RC 混装。见 [rc.5 安装说明](<docs/install-rc5.md>)。
 
@@ -16,7 +16,8 @@ DSH 侧栏任务泳道：共享原生 Pin、独立任务输入、Final 预览与
 
 | DSH Desktop 运行时 | Better Tasks | 完整安装入口 |
 |---|---|---|
-| `0.3.0-rc.2` | `0.5.1` | [目标版验包说明](<docs/dsh-0.3.0-rc.2-candidate.md>)（仅在固定组合公开后安装） |
+| `0.3.0-rc.4` | `0.5.2` | [dsh-v0.3.0-rc.4-tasks-v0.5.2](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.3.0-rc.4-tasks-v0.5.2>)（完整七包） |
+| `0.3.0-rc.2` | `0.5.1` | [dsh-v0.3.0-rc.2-tasks-v0.5.1](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.3.0-rc.2-tasks-v0.5.1>)（完整七包） |
 | `0.2.2-rc.5` | `0.4.9` | [dsh-v0.2.2-rc.5-tasks-v0.4.9](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.2.2-rc.5-tasks-v0.4.9>)（完整七包） |
 | `0.2.2-rc.3` | `0.4.8` | [dsh-v0.2.2-rc.3-tasks-v0.4.8](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.2.2-rc.3-tasks-v0.4.8>)（拖动排序与整会话区引用、宽度恢复） |
 | `0.2.2-rc.2` | `0.4.1` | [dsh-v0.2.2-rc.2-tasks-v0.4.1](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.2.2-rc.2-tasks-v0.4.1>)（含输入框回退修复） |
@@ -29,7 +30,7 @@ DSH 侧栏任务泳道：共享原生 Pin、独立任务输入、Final 预览与
 
 **实际安装走 [Windows Desktop 安装手册](<docs/install-desktop.md>)。** 旧 Release 内的批量 Desktop CLI 步骤不适用；历史资产保持原样。
 
-1. 选运行时完全匹配的 Release，按该行的说明下载并校验七包、`release-manifest.json`、`SHA256SUMS.txt` 和启动验证记录。
+1. 选运行时完全匹配的 Release，对照上表下载并校验七包、`release-manifest.json`、`SHA256SUMS.txt` 和启动验证记录。
 2. 隔离验证目标组合并备份 Profile。六个 fork 是根依赖，只补齐缺失或不匹配的包；主包才走 Desktop 插件管理器。不是每次都重装七包，也不是一次批量安装。
 3. 七包一致后才启用新组合；若需要重启，由用户确认并验收。升级、卸载和故障恢复见[回滚说明](<docs/rollback.md>)。
 
@@ -44,6 +45,7 @@ DSH 侧栏任务泳道：共享原生 Pin、独立任务输入、Final 预览与
 - Final is a bounded, read-only Host projection (up to 4000 Unicode code points). The currently browsed task does not automatically expand Final for a new idle cycle; manual choices win, and navigation does not retroactively expand it. Cold startup catalog fallback/hydration does not erase saved choices or lower the consumed activity watermark.
 - Independent native input surfaces let pinned idle tasks receive messages, commands and skill insertion without changing the main view. Hidden input retains its draft. Ordinary native questions can be answered inside cards through the same draft/settlement owner; plan-review approval stays in its native panel.
 - Host-backed settings configure detail/question text size (11–16), default disclosures, native/tasks view, task/project title emphasis, and auto/single/double columns. Auto uses two independent vertical flows only above 528px. Input remains subordinate to expanded Final, rather than pretending every disclosure is display-independent.
+- Host-side agent tools let any DSH agent manage this profile's sessions: `session_create`, `sessions_archive` (batch with optional stop-activity), `sessions_unarchive` (idempotent batch restore), `session_status` (activity-ordered list of unarchived sessions with pinned state, `pinned` filter, `archived: true` for restore workflows, and `lastActiveBefore` filtering over the full corpus before the output cap; plus one-session detail), `session_read` (identity, storage path, bounded pages with a backward cursor), `session_prompt` (queue/steer delivery) and `session_wait` (idle/input/timeout with bounded output). They register through the optional tools service, so a profile without it stays bootable, and a conflicting native tool name skips only that one tool.
 - Native layout owns sidebar width and collapse. Its last positive width is retained. Windows caption controls remain reachable at zero-width collapse; macOS uses the legal frame-owned `shell.leading` reopen/New Session seat. Browser-style rails keep their existing behavior.
 
 ## Distribution and provenance
@@ -60,11 +62,11 @@ rc.3 的 HOC 与六个 fork 来源见[0.4.2 适配记录](<docs/dsh-0.2.2-rc.3-s
 
 侧栏新增按钮、调整排版或适配新 DSH 前，先遵循[侧栏排版与适配规范](<docs/sidebar-layout.md>)；数字、原生语义样式与版本合同分层维护。
 
-For the 0.3 line use Node **^24.22.3 or >=26.13.1** and the matching [source archive](<docs/dsh-0.3.0-rc.2-candidate.md>):
+Windows Desktop 升级先读[原生冷启动验证路径](<docs/desktop-startup-gate.md>)。使用随附 Node 和[目标源码](<docs/dsh-0.3.0-rc.4-candidate.md>)，以下只做开发回归，不代替七包冷启动：
 
 ```powershell
 npm ci --ignore-scripts
-$env:DSH_FORK_VERSION = '0.3.0-rc.2'
+$env:DSH_FORK_VERSION = '0.3.0-rc.4'
 npm run test:prepare  # stage pinned, patched TS test sources; does not rebuild fork artifacts
 npm test             # build the main client, then run unit/contract tests
 npm run check

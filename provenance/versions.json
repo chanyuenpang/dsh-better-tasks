@@ -94,6 +94,31 @@
         "from": "0.2.2-rc.5",
         "note": "Tasks 0.5.1 reuses the six 0.3.0-rc.2 fork bytes: explicitly select the profile fork paths; preserve native slot ownership, React 19, session retention, context menus and draft lifetimes. Source registration is not a support claim."
       }
+    },
+    "0.3.0-rc.4": {
+      "tag": "dsh-v0.3.0-rc.4",
+      "commit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+      "tarball": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.3.0-rc.4",
+      "tarballSha256": "b572e809f36f597a37d9a4fb6071e75f808b499607458b6e5708f4e910fdb35e",
+      "vendoredTarball": "third_party/source/dsh-v0.3.0-rc.4.tar.gz",
+      "title": "DeepSeek Harness",
+      "profile": "official",
+      "status": "prerelease",
+      "forkLibrary": "better-tasks-forks-0.3.0-rc.4",
+      "overlayVariant": "0.2.2-rc.2",
+      "buildToolchain": {
+        "tsdown": "^0.22.2",
+        "lightningcss": "^1.33.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "@types/react": "~19.3.2",
+        "@types/react-dom": "~19.3.0",
+        "typescript": "^6.0.3"
+      },
+      "contract": {
+        "from": "0.3.0-rc.3",
+        "note": "Tasks 0.5.2: rebuild all six rc.3 source patches on the identical rc.4 UI sources, including native question deadlines. See the exact seven-package release and startup evidence."
+      }
     }
   }
 }

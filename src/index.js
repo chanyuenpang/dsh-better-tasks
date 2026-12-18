@@ -10,6 +10,7 @@ import {
 import { installProjectAppearance } from './project-appearance.mjs'
 import { createFinalMessageHttpHandler } from './final-message.mjs'
 import { createNativePinHost } from './native-pin-host.mjs'
+import { createSessionTools } from './session-tools.mjs'
 import { createTaskExecutionProjection } from './task-execution.mjs'
 
 export const name = 'dsh-better-tasks'
@@ -214,6 +215,25 @@ export async function apply(ctx) {
       readSession: (sessionId) => ctx.sessionQuery.readSession(sessionId),
     }),
   }), 'dsh-better-tasks.final-message-http')
+  // Agent-facing session management tools. The optional 'tools' lookup keeps
+  // a profile without that service bootable, and a conflicting native tool
+  // name skips only that one tool instead of failing plugin activation.
+  ctx.inject(['tools'], (toolCtx) => {
+    ctx.effect(() => {
+      const definitions = createSessionTools({
+        sessionController: ctx.sessionController,
+        sessionQuery: ctx.sessionQuery,
+        workspaceRegistry: ctx.workspaceRegistry,
+        sessionPersistence: typeof toolCtx.get === 'function' ? toolCtx.get('sessionPersistence') : undefined,
+      })
+      const disposers = []
+      for (const definition of definitions) {
+        try { disposers.push(toolCtx.tools.register(definition)) }
+        catch (error) { console.warn(`dsh-better-tasks: session tool ${definition.name} was not registered: ${String(error?.message ?? error)}`) }
+      }
+      return () => { for (const dispose of disposers) dispose() }
+    }, 'dsh-better-tasks.session-tools')
+  })
   ctx.effect(() => async () => {
     await controller.dispose()
   }, 'dsh-better-tasks.native-pin-controller-close')

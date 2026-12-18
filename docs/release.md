@@ -2,7 +2,9 @@
 
 ## 当前公开组合与 tag 规则
 
-[DSH 0.3.0-rc.2 / Tasks 0.5.1](<dsh-0.3.0-rc.2-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.2-tasks-v0.5.1`。GitHub Pre-release 分发完整七包；npm 仅分发主包到 `dsh-0.3.0-rc.2`，不移动 `latest`，不代替 GitHub 安装入口。发布前必须同时验证按路径加载的六个入口、实际 served client 哈希与目标 Desktop 的冷启动，不能仅核对包名和版本。
+[DSH 0.3.0-rc.4 / Tasks 0.5.2](<dsh-0.3.0-rc.4-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.4-tasks-v0.5.2`。GitHub Pre-release 分发完整七包。发布前必须同时验证按路径加载的六个入口、实际 served client 哈希与目标 Desktop 的冷启动，不能仅核对包名和版本。
+
+[DSH 0.3.0-rc.2 / Tasks 0.5.1](<dsh-0.3.0-rc.2-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.2-tasks-v0.5.1`，不跨 RC 混用。
 
 - DSH Desktop：**0.2.2-rc.5**；Better Tasks：**0.4.9**。
 - Git tag / GitHub Release：**`dsh-v0.2.2-rc.5-tasks-v0.4.9`**（Pre-release，GitHub 提供完整七包）。npm 的 `dsh-0.2.2-rc.5` 指向主包 `0.4.9`，`latest` 仍为 `0.4.8`；npm 不是七包安装入口。
@@ -19,6 +21,8 @@
 - Tasks 0.4.2 是本轮 rc.3 适配候选，见[适配记录](<dsh-0.2.2-rc.3-support.md>)和[候选安装说明](<install-rc3.md>)。公开 rc.2 / Tasks 0.4.1 入口保留；候选的七包与精确 rc.3 启动证据单独交付，不将源码提交或 tag 当成 GitHub/npm 已发布。
 
 ## 本次组合与历史内容
+
+0.5.2 / DSH 0.3.0-rc.4：六包按 rc.4 重建，保留原生问答倒计时和任务卡焦点策略。主包包含可选 Host 会话管理工具。安装与发布复用同一批已验证归档，不为修改说明而重打包。
 
 0.5.1 / DSH 0.3.0-rc.2：独立的运行时适配组合，保留原生任务输入、问答结算及任务卡错误反馈；主包显式选择 Profile 中的六个 fork。六包复用已验证的 `0.3.0-rc.2` 归档字节，不重打历史归档，不扩展 Host 会话管理工具。正式组合以随包清单与精确启动证据为准。
 
@@ -52,6 +56,8 @@
 6. 生成 `release-manifest.json`：组合 tag、两种版本、上游来源、七个文件名/大小/archiveSha256/clientSha256。只用相对文件名，不泄露本机路径。生成 `SHA256SUMS.txt`，附 `INSTALL.md`、`ROLLBACK.md` 和脱敏 `validation.json`。清单副本保存在 provenance 下供源码 tag 追溯。
 
 ## 隔离冷启动门禁
+
+Windows Desktop 使用[原生门禁与验收判据](desktop-startup-gate.md)，按该页准备本次独立目录、核对签名和同值协议授权，再检查原生渲染器和进程清理。旧 Web 探针只用于诊断。
 
 最终七包必须在目标运行时的精确组合中冷启动。独立 DSH_HOME、Profile、Session/ledger 和 Electron user-data；禁用 `dsh-cindy-host`，监听仅 loopback，使用与安装说明相同的 isolated/hoist 策略。不得把沙盒指向真实 Profile 存储。
 

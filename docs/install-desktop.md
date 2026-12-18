@@ -4,7 +4,7 @@
 
 ## 1. 判断需要换哪些包
 
-[0.3.0-rc.2 / Tasks 0.5.1](<dsh-0.3.0-rc.2-candidate.md>) 须选同一公开组合 Release。升级前停用旧组合。新版 bundle 从主包的补丁目录以 `../../@deepseek-ai/dsh-client-ui-<slug>/lib/index.js` 显式定位六个同级根依赖。按包名挂载可能仍加载内置包；不要把 Profile 补丁的 `./node_modules/` 示例照搬进主包。必须核对浏览器实际使用的包及哈希，不要手动复写 Profile 行或给旧组合加豁免。
+[0.3.0-rc.4 / Tasks 0.5.2](<dsh-0.3.0-rc.4-candidate.md>) 和 [0.3.0-rc.2 / Tasks 0.5.1](<dsh-0.3.0-rc.2-candidate.md>) 各自使用独立七包。升级前停用旧组合。新版 bundle 从主包的补丁目录以 `../../@deepseek-ai/dsh-client-ui-<slug>/lib/index.js` 显式定位六个同级根依赖。按包名挂载可能仍加载内置包；不要把 Profile 补丁的 `./node_modules/` 示例照搬进主包。必须核对浏览器实际使用的包及哈希，不要手动复写 Profile 行或给旧组合加豁免。
 
 1. 在 Desktop「关于」确认**正在运行**的完整 DSH 版本；用实际 Profile 目录（Agent 可读 `DSH_PROFILE_DIR`），不要从全局 `dsh`、默认目录或包名猜测。按 [README 的兼容表](<../README.md#按-dsh-版本安装>)选同一运行时的 GitHub Release。
 2. 下载同一组合的七个 `.tgz`、`release-manifest.json`、`SHA256SUMS.txt` 和随包验证记录。核对两种版本、包名、归档 SHA-256 及精确冷启动结果。然后对照真实 Profile 根依赖和实际安装的 `lib/client.js` 校验六个 fork 的版本与客户端 SHA-256；同版本号不代表同字节。新装、缺失或来源无法确认的 fork 按不匹配处理。
@@ -19,6 +19,8 @@
 **安装入口有两种，不要混用。** Desktop 的 `desktop` Profile 由 Electron 管理；`dsh plugin --profile desktop …` 会报 `managed exclusively by the Electron application`。只有 Better Tasks 主包是 bundle，走 Desktop 插件管理器。六个 fork 是普通 **Profile 根依赖**，不逐个交给插件管理器（可能报 `not-bundle`，而磁盘文件不一定随清单和锁文件一起回滚）。如果用户只想安装，直接推进核验和沙盒；需要改根依赖时，只在写入前确认一次具体范围，不因 CLI 被拒绝就停止准备工作。
 
 ## 2. 验证候选和准备回滚
+
+**唯一的 Windows Desktop 启动验证入口：[原生冷启动操作手册](desktop-startup-gate.md)。** 不先跑旧 CLI、Web 或 boot 清单探针。只有隔离的签名版 Desktop 原生渲染器激活、七包响应核验及清理全部通过，才能继续。
 
 - 保留现用 Profile 的其他插件、bundle 顺序、配置和依赖锁。候选只变更本轮所需包及必要的选择状态。如果发现其他插件不兼容，记录现状，不未经同意修改、禁用或豁免它。准备备份 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.yml`、`cordis.patch.yml`（实际存在的文件）和旧归档；备份只留本机，不复制真实 Session 或凭据进沙盒。
 - 使用 `nodeLinker: isolated`、`autoInstallPeers: false` 和下列六条精确的 `publicHoistPattern`。已有配置正确就不改；需要迁移 linker 时须单独评估并用新配置通过门禁。不要覆盖整个工作区设置、hoist 全部 `@deepseek-ai/*` 或关闭包管理器的安全检查。

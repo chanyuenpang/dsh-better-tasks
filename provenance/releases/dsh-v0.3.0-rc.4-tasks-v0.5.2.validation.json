@@ -1,0 +1,97 @@
+{
+  "id": "dsh-v0.3.0-rc.4-tasks-v0.5.2",
+  "localCandidate": false,
+  "dshVersion": "0.3.0-rc.4",
+  "tasksVersion": "0.5.2",
+  "tests": {
+    "passed": 589,
+    "failed": 0,
+    "skipped": 0
+  },
+  "syntax": "PASS",
+  "contract": "attachable",
+  "packageAudit": "PASS",
+  "startupOnly": true,
+  "command": "pwsh .local/rc4/run-native-gate.ps1 -RunDirectory .local/rc4/runs/run-20261218T065026Z-bde990 -AuthorizeSameValueProtocolRegistration -TimeoutSeconds 90",
+  "sandboxProfile": ".local/rc4/runs/run-20261218T065026Z-bde990/home/profiles/desktop",
+  "listeningUrl": "http://127.0.0.1:37359/",
+  "renderer": "dsh-app://app/",
+  "profile": {
+    "cindyDisabled": true,
+    "isolatedHome": true,
+    "isolatedSessionLedger": true,
+    "isolatedUserData": true,
+    "sanitizedConfig": true,
+    "bundleCount": 14,
+    "redaction": "Unrelated profile bundle names omitted from the public report."
+  },
+  "result": "PASS",
+  "target": "profile",
+  "protocolValuesUnchanged": true,
+  "carrierUnchanged": true,
+  "productionListenerUnchanged": true,
+  "ownedJobEmpty": true,
+  "observedPorts": [
+    20451,
+    37359
+  ],
+  "hostPort": 37359,
+  "remainingListeners": [],
+  "browserPassed": true,
+  "error": null,
+  "note": "No registry restoration was attempted. Typed evidence is for separately authorized operator rollback only.",
+  "activeClientCount": 106,
+  "services": {
+    "layout": true,
+    "sidebar": true,
+    "session": true,
+    "workspace": true,
+    "conversation": true
+  },
+  "browserErrors": [],
+  "clientFailures": [],
+  "served": [
+    {
+      "name": "@deepseek-ai/dsh-client-ui-layout",
+      "status": 200,
+      "servedExecutableSha256": "69e9765c78ea6a87c244b19b3dd81f5d97b1963812b062cf6fe908e7cd9c24a1",
+      "match": true
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-workspace",
+      "status": 200,
+      "servedExecutableSha256": "904cab72ca828889fe0b0a958403d832b9d4b6b33aabc58add419763662ce848",
+      "match": true
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-user-questions",
+      "status": 200,
+      "servedExecutableSha256": "3221a98306bb48f6e99601df4417a3278699f2117f7625e5c4610ab325bc2d92",
+      "match": true
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-input-trigger",
+      "status": 200,
+      "servedExecutableSha256": "0fee92e82d7769e655fee5a11e7f8a48ae19691387b0ea8fa4155f1e3a221630",
+      "match": true
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-commands",
+      "status": 200,
+      "servedExecutableSha256": "9b93154e574ae006bbe548bf2d753494cf4fc10c58a5bf2cb8b753eb14526356",
+      "match": true
+    },
+    {
+      "name": "@deepseek-ai/dsh-client-ui-conversation",
+      "status": 200,
+      "servedExecutableSha256": "1e96df890900973ea8bcde76877c9ad8e3ceed978bae557ac8b94c3a3811148c",
+      "match": true
+    },
+    {
+      "name": "@veewo/dsh-better-tasks",
+      "status": 200,
+      "servedExecutableSha256": "d18eaa19263ea90053af085019d83c05b5eb084046e23859a47f433713b67420",
+      "match": true
+    }
+  ]
+}

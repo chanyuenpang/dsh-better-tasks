@@ -23,7 +23,7 @@ function load(source, name, dependencies, globals = {}) {
 }
 const slots = load(readFileSync(new URL('contract/slots.ts', root), 'utf8'), 'slots.ts', {})
 
-function fixture({ variant = 'composer', options, locked = false, review, source = composerSource } = {}) {
+function fixture({ variant = 'composer', options, locked = false, review, autoReject, source = composerSource } = {}) {
   const effects = [], released = [], listeners = new Map()
   const eventTarget = {
     addEventListener: (name, fn) => listeners.set(fn, name),
@@ -32,6 +32,7 @@ function fixture({ variant = 'composer', options, locked = false, review, source
   const pending = new slots.PendingQuestion('session-render', [{ id: 'q', question: 'Choose a route', options }], 'call-render', undefined, review)
   pending.setState('continued')
   pending.attachRpc({ answer: async () => {} })
+  if (autoReject !== undefined) pending.setAutoReject(autoReject)
   pending.releaseFocus = (_time, owner) => released.push(owner)
   const state = { progressByRequest: {} }
   const actions = { clear() {}, prune() {}, replace() {} }
@@ -78,6 +79,19 @@ test('card and native seats receive their discriminator without changing autofoc
   const html = fixture({ variant: 'task-card' }).render()
   assert.match(html, /data-question-surface="task-card"/)
   assert.doesNotMatch(html, /autofocus=/)
+})
+
+test('blocking deadline appears in both seats without auto-holding via autofocus', () => {
+  const autoReject = { remainingMs: 2500, hold() {} }
+  for (const variant of ['composer', 'task-card']) {
+    const f = fixture({ variant, autoReject })
+    assert.equal(f.pending.snapshot().autoReject, autoReject)
+    const html = f.render()
+    assert.match(html, /wait\.rejectCountdown/)
+    assert.doesNotMatch(html, /autofocus=/)
+    f.pending.setAutoReject(undefined)
+    assert.doesNotMatch(f.render(), /wait\.rejectCountdown/)
+  }
 })
 
 test('the shared gate reaches QuestionFlow and disables answer controls', () => {

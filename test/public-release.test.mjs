@@ -35,9 +35,13 @@ test('fork payloads are installed as profile dependencies, never bundled or fetc
 test('package scope and original native option IDs are kept for bundled fork resolution', () => {
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
   assert.ok(manifest.files.includes('cordis.patch.yml'))
-  assert.equal(manifest.engines.dsh, '0.3.0-rc.2')
+  assert.equal(manifest.engines.dsh, '0.3.0-rc.4')
+  const lock = JSON.parse(readDoc('package-lock.json')).packages
+  assert.equal(lock[''].version, manifest.version)
+  assert.equal(lock[''].engines.dsh, manifest.engines.dsh)
   for (const peer of ['session-query', 'storage-domain']) {
     assert.equal(manifest.peerDependencies[`@deepseek-ai/dsh-${peer}`], manifest.engines.dsh)
+    assert.equal(lock[`node_modules/@deepseek-ai/dsh-${peer}`].version, manifest.engines.dsh)
   }
   // DSH 0.3 binds a bare name declared by web-app to its own copy, not our fork.
   assert.doesNotMatch(patch, /fork-layer|group: true|payload\/|name: ['"]?@deepseek-ai\//)

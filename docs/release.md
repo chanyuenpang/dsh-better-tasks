@@ -1,5 +1,26 @@
 # Better Tasks：按 DSH 版本发布
 
+## npm 发布现状（2026-12-25）
+
+目标路径与同账号的其他插件一致：GitHub Actions 可信发布（OIDC），不使用 npm token；推送 tag 触发，手动运行默认只验证、显式参数才发布，发布前跑仓库自己的测试与打包校验。
+
+**当前状态：还没有发布 workflow。** npm 包 `@veewo/dsh-better-tasks` 的可信发布连接已在 npm 上建好（`chanyuenpang/dsh-better-tasks` · `publish.yml`，状态 *Pending validation*；约两天内不通过它成功发一次就会过期，过期后删掉重建即可）。
+
+缺的是什么：
+
+- 测试与 fork 构建依赖不在仓库里的上游 DSH 源码包：`scripts/build-forks-from-source.mjs` 要求 `third_party/source/dsh-v<版本>.tar.gz`（脚本只接受本地文件并校验 SHA-256），干净检出里没有它。
+- devDependencies 只有 `diff`；`npm test` 会报缺少 `typescript` 等构建期依赖。
+- `npm run build`（`lib/client.js`）和 `npm run check` 在干净检出里可以通过；需要 `.srcbuild` 的是 fork 构建与测试。
+
+补齐后要做的：
+
+1. 让干净检出不依赖本机文件就能装、测、打包：把上游源码包的可复现获取方式写进脚本或文档（固定版本与校验和），补齐构建期 devDependencies。
+2. 新增 `.github/workflows/publish.yml`（参照 dsh-better-file-viewer 或 dsh-services-manager 的同名文件）：`permissions.id-token: write`，`npm publish` 不带 token；tag 触发正式发布，workflow_dispatch 默认只验证；发布前跑 `npm run check`、`npm test` 及打包校验。
+3. tag 沿用本仓库的组合 tag `dsh-v<DSH版本>-tasks-v<Tasks版本>`；workflow 的 tag 校验要按这个格式取 `<Tasks版本>` 并与 `package.json` 比对。
+4. 手动只验证一次，全过后再正式发；发完核对 npm 连接为 *Valid*，并从 registry 干净安装主包一次。
+
+**npm 连接的规矩**：新建、修改、删除连接每次都要账号本人过两步验证，等页面回到包的 Settings 页并看到连接在列表里才算存上。**本机 npm token 只是备用**：npm 已明示 2027 年 1 月起吊销绕过两步验证的 token。
+
 ## 当前公开组合与 tag 规则
 
 [DSH 0.3.0-rc.4 / Tasks 0.5.2](<dsh-0.3.0-rc.4-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.4-tasks-v0.5.2`。GitHub Pre-release 分发完整七包。发布前必须同时验证按路径加载的六个入口、实际 served client 哈希与目标 Desktop 的冷启动，不能仅核对包名和版本。

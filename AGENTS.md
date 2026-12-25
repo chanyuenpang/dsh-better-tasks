@@ -6,6 +6,7 @@
 - Identify supported release compositions with annotated `dsh-v<DSH-version>-tasks-v<Tasks-version>` tags on `main`, not with branch names. A tag freezes one exact runtime plus seven-package composition.
 - Never move an existing tag or overwrite its release assets. A changed composition needs a new Tasks version/tag and its own required validation.
 - Registration in provenance, old fork artifacts, or a green source-contract check alone is not a support claim. The exact target-runtime startup gate and complete release evidence are required.
+- npm publishing has no workflow yet; see the "npm 发布现状" section of [release policy](<docs/release.md>) before changing how the main package reaches npm.
 - Follow [release policy](<docs/release.md>) and the [rc.3 assessment](<docs/dsh-0.2.2-rc.3-support.md>) before declaring new runtime support.
 
 ## Single-agent execution

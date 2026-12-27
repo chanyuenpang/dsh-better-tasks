@@ -1,0 +1,129 @@
+===================================================================
+--- a/packages/client/ui-input-trigger/src/client/MenuView.tsx
++++ b/packages/client/ui-input-trigger/src/client/MenuView.tsx
+@@ -4,7 +4,7 @@
+  * @see [Keyboard and mouse](../../README.md#keyboard-and-mouse)
+  */
+ import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
+-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
++import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react'
+ import clsx from 'clsx'
+ import { IconChevronRightOutlineRegular, ReferenceIconRegular, useAnchoredMaxHeight } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+@@ -13,7 +13,7 @@
+ import type { MenuKey } from './locales.ts'
+ 
+ /** Full menu props: injected face + the locale seat. */
+-export type MenuViewProps = MenuViewInjected & PropsLocale<'slash.menu'>
++export type MenuViewProps = MenuViewInjected & PropsLocale<'slash.menu'> & { readonly idPrefix?: string; readonly inline?: boolean }
+ 
+ /** Height cap that fits the two headings and eight built-in command rows. */
+ const MAX_HEIGHT = 400
+@@ -26,8 +26,8 @@
+ const TOP_MARGIN = 84
+ 
+ /** DOM id of one option row (the aria-activedescendant target). */
+-function optionId(source: string, index: number): string {
+-  return `dsh-slash-option-${source}-${index}`
++function optionId(source: string, index: number, prefix = 'dsh-slash-option'): string {
++  return `${prefix}-${source}-${index}`
+ }
+ 
+ /**
+@@ -35,7 +35,7 @@
+  * @param props - injected face (the menu store and the pick route); `t` rides the standard locale seat.
+  * @returns the dropdown while open; null while closed.
+  */
+-export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t }: MenuViewProps) {
++export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t, idPrefix, inline = false }: MenuViewProps): ReactElement | null {
+   const state = useSyncExternalStore(
+     fn => menu.subscribe(fn),
+     () => menu.getSnapshot(),
+@@ -64,9 +64,9 @@
+   // scrolls the active option into view on keyboard moves — do it here.
+   useEffect(() => {
+     if (highlight === null) return
+-    document.getElementById(optionId(highlight.source, highlight.index))
++    document.getElementById(optionId(highlight.source, highlight.index, idPrefix))
+       ?.scrollIntoView({ block: 'nearest' })
+-  }, [highlight])
++  }, [highlight, idPrefix])
+   // Dismiss on pointer outside the menu AND outside the composer card
+   // (clicking the textarea or bottom bar must not close the menu).
+   useEffect(() => {
+@@ -88,7 +88,7 @@
+     <MenuSurface
+       ref={listRef}
+       className={css.menu}
+-      style={{ maxHeight }}
++      style={inline ? { position: 'relative', inset: 'auto', width: '100%', minWidth: 0, maxHeight: MAX_HEIGHT } : { maxHeight }}
+       data-trigger-menu=""
+       data-overflow-below={hasOverflowBelow || undefined}
+     >
+@@ -121,8 +121,9 @@
+         ref={viewportRef}
+         className={css.viewport}
+         role="listbox"
++        id={idPrefix === undefined ? undefined : `${idPrefix}-listbox`}
+         aria-label={t('suggestions.aria')}
+-        aria-activedescendant={highlight !== null ? optionId(highlight.source, highlight.index) : undefined}
++        aria-activedescendant={highlight !== null ? optionId(highlight.source, highlight.index, idPrefix) : undefined}
+         onScroll={updateOverflowHint}
+       >
+         {state.groups.map(group => (group.status === 'ready' && group.items.length === 0)
+@@ -145,12 +146,12 @@
+                 : group.items.map((item, index) => {
+                   const active = highlight !== null && highlight.source === group.source && highlight.index === index
+                   return (
+-                    <Fragment key={optionId(group.source, index)}>
++                    <Fragment key={optionId(group.source, index, idPrefix)}>
+                       {item.section !== undefined && item.section !== group.items[index - 1]?.section
+                         ? <div className={css.sectionTitle} role="presentation">{item.section}</div>
+                         : null}
+                       <button
+-                        id={optionId(group.source, index)}
++                        id={optionId(group.source, index, idPrefix)}
+                         type="button"
+                         role="option"
+                         aria-selected={active}
+===================================================================
+--- a/packages/client/ui-input-trigger/src/client/index.ts
++++ b/packages/client/ui-input-trigger/src/client/index.ts
+@@ -1,3 +1,4 @@
++import { SurfaceTriggers } from './service.ts'
+ /** Localized candidate menu for the Conversation input overlay. */
+ // Type-only: pulls the locale plugin's Context merge (ctx.locale).
+ import type {} from '@deepseek-ai/dsh-client-locale/client'
+@@ -11,6 +12,7 @@
+ import { en, ja, es, fr, de, ru, pt, zh, type MenuKey } from './locales.ts'
+ 
+ export type { MenuViewInjected } from './slots.ts'
++export { MenuView } from './MenuView.tsx'
+ export type { MenuViewProps } from './MenuView.tsx'
+ export type { MenuKey } from './locales.ts'
+ export type {
+@@ -22,6 +24,7 @@
+   InputTriggerSource, SubmitAttachment, SubmitEnvelope, SubmitOutcome, TokenSpan, TriggerChar,
+   TriggerGuard, TriggerPosition,
+ } from '@deepseek-ai/dsh-client-input-trigger/client'
++export type { InputSurfaceTarget, InputSurfaceToken } from '../types.ts'
+ 
+ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+   interface LocaleNamespaceMap {
+@@ -34,7 +37,7 @@
+ const MENU_NS = 'slash.menu'
+ 
+ /** Required services: controller resolution reads the session scope tree; the menu copy is localized. */
+-export const inject = ['sessions', 'locale']
++export const inject: string[] = ['sessions', 'locale']
+ 
+ /**
+  * Register MenuView into the input overlay once its declarer is up.
+@@ -43,6 +46,7 @@
+ export function apply(ctx: ClientContext): void {
+   ctx.effect(() => ctx.locale.register(MENU_NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-input-trigger: menu dictionaries')
+   ctx.inject(['slots', 'inputTriggers', 'sessions'], (scope: ClientContext) => {
++    scope.effect(() => scope.reflect.provide('taskInputTriggers', new SurfaceTriggers(scope)), 'Tasks: independent inputs')
+     const inputTriggers = scope.inputTriggers
+     const sessions = scope.sessions
+     scope.slots.inject('conversation.input.overlay', () => scope.slots.register({

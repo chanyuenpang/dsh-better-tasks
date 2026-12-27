@@ -138,6 +138,9 @@ async function stage() {
   // 0.3: the official preset shares chunk naming and validation with client-modules.
   const chunks = 'packages/client/modules/src/chunks.ts'
   if (existsSync(join(sourceRoot, chunks))) await cp(join(sourceRoot, chunks), join(buildRoot, chunks))
+  // 0.4 shares manifest parsing between the Client preset and module loader.
+  const protocol = 'packages/client/modules/src/protocol.ts'
+  if (existsSync(join(sourceRoot, protocol))) await cp(join(sourceRoot, protocol), join(buildRoot, protocol))
   await cp(join(sourceRoot, 'packages', 'client', 'web', 'src', 'platform.ts'), join(buildRoot, 'packages', 'client', 'web', 'src', 'platform.ts'))
   for (const name of await readdir(sourceRoot)) {
     if (/^tsconfig.*\.json$/.test(name)) await cp(join(sourceRoot, name), join(buildRoot, name))

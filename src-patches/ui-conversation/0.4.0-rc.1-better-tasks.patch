@@ -1,0 +1,448 @@
+===================================================================
+--- a/packages/client/ui-conversation/src/client/apply.ts
++++ b/packages/client/ui-conversation/src/client/apply.ts
+@@ -38,6 +38,8 @@
+ import type { ComposerBlock } from './contract/composer-blocks.ts'
+ import { InputHub } from './input/hub.ts'
+ import { createComposerFileIntake } from './input/file-intake.ts'
++import { createSessionReferenceInsertion } from './input/session-reference-drop.ts'
++import type {} from '@deepseek-ai/dsh-api-remotes/client'
+ import { ComposerSubmissionPolicy } from './input/submission-policy.ts'
+ import { queueDockEntry } from './queue/QueueDock.tsx'
+ import { EnterBehaviorRow } from './settings/EnterBehaviorRow.tsx'
+@@ -297,8 +299,8 @@
+       name: 'file',
+       label: () => t('input.file'),
+       icon: IconPaperclipOutlineRegular,
+-      available: session => inputHub.canPickFiles(session.sessionId),
+-      ui: { kind: 'action', run: (session) => { inputHub.pickFiles(session.sessionId) } },
++      available: session => session.surface === undefined && inputHub.canPickFiles(session.sessionId),
++      ui: { kind: 'action', run: (session) => { if (session.surface === undefined) inputHub.pickFiles(session.sessionId) } },
+     }), 'ui-conversation: File action')
+   })
+ 
+@@ -507,6 +509,10 @@
+       return {
+         registerFileIntake: fileIntake,
+         keyboard: shell,
++        insertSessionReference: createSessionReferenceInsertion({
++          sessions, targetId: sessionId, shell,
++          resolve: () => ctx.get('remote:sessionReferenceResolver'),
++        }),
+         addFiles: (files, directories = new Set()) => {
+           if (sessions.binding(sessionId) === undefined) return t('file.sessionUnavailable')
+           const { phase } = shell.snapshot
+===================================================================
+--- a/packages/client/ui-conversation/src/client/contract/input.ts
++++ b/packages/client/ui-conversation/src/client/contract/input.ts
+@@ -148,6 +148,8 @@
+ 
+ /** Session-addressed access to the per-session input facade. */
+ export interface SessionInputResolver {
++  /** Create a separately owned text/skill/command composer over a real Session. */
++  createSurface(options: import('./input-surface.ts').ComposerSurfaceOptions): Promise<import('./input-surface.ts').ComposerSurfaceHandle>
+   /** Resolve the facade for one session-scope ctx. */
+   for(actx: Context): SessionInput
+   /**
+===================================================================
+--- a/packages/client/ui-conversation/src/client/contract/slots.ts
++++ b/packages/client/ui-conversation/src/client/contract/slots.ts
+@@ -678,6 +678,8 @@
+   /** Document paste routing across mounted composers. */
+   registerFileIntake: ComposerFileIntake
+   keyboard: ComposerKeyboard | undefined
++  /** Optional, scoped native Session-reference insertion; never a global editor route. */
++  insertSessionReference?: import('../input/session-reference-drop.ts').InsertSessionReference
+   /**
+    * Register one picked batch; resolves to the rejection copy or null. Where
+    * the browser shell reports host paths (the Desktop application), files
+===================================================================
+--- a/packages/client/ui-conversation/src/client/index.ts
++++ b/packages/client/ui-conversation/src/client/index.ts
+@@ -70,6 +70,8 @@
+ export type {
+   ConversationFocus, ConversationFocusKind, ConversationFocusMap, ConversationStoreState, ConversationViewRequest, ViewTab,
+ } from './contract/views.ts'
++export { InputSurfaceView } from './input/InputSurfaceView.tsx'
++export type { ComposerSurfaceHandle, ComposerSurfaceOptions, ComposerSurfaceSinkArgs, ComposerSurfaceViewProps } from './contract/input-surface.ts'
+ 
+ export { ConversationNodeAssembler } from './conversation/assembler.ts'
+ export type {
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/editor/runtime.ts
++++ b/packages/client/ui-conversation/src/client/input/editor/runtime.ts
+@@ -330,14 +330,14 @@
+    * @param tail - the character following the range before editing.
+    * @returns whether the range mapped and the edit applied.
+    */
+-  insertReference(span: DetectSpan, ref: ReferenceInsert, tail: string): boolean {
++  insertReference(span: DetectSpan, ref: ReferenceInsert, tail: string, historyBoundary = false): boolean {
+     let applied = false
+     this.applyEdit(() => {
+       const nodes = tail === ' '
+         ? [$createReferenceChipNode(ref)]
+         : [$createReferenceChipNode(ref), $createTextNode(' ')]
+       applied = $replaceDetectSpanWithNodes(span, nodes)
+-    })
++    }, historyBoundary ? HISTORY_PUSH_TAG : undefined)
+     return applied
+   }
+ 
+===================================================================
+--- a/packages/client/ui-conversation/src/client/input/hub.ts
++++ b/packages/client/ui-conversation/src/client/input/hub.ts
+@@ -27,6 +27,8 @@
+ import { SessionInputShell } from './facade.ts'
+ import { reportMessageSubmission } from './submission-analytics.ts'
+ import { readConversationDraft } from '../stores.ts'
++import { createInputSurface } from './surface.ts'
++import type { ComposerSurfaceHandle, ComposerSurfaceOptions } from '../contract/input-surface.ts'
+ 
+ /** Attachment-send face resolved lazily to keep hub/service construction acyclic. */
+ interface ConversationAttachmentFace {
+@@ -114,6 +116,10 @@
+    * @param actx - session-scope context.
+    * @returns the resident per-session facade.
+    */
++  createSurface(options: ComposerSurfaceOptions): Promise<ComposerSurfaceHandle> {
++    return createInputSurface(this.rootCtx, options)
++  }
++
+   for(actx: Context): SessionInput {
+     const sessions = this.sessions()
+     const session = sessions.sessionOf(actx)
+===================================================================
+--- a/packages/client/ui-conversation/src/client/locales.ts
++++ b/packages/client/ui-conversation/src/client/locales.ts
+@@ -9,6 +9,10 @@
+ 
+ /** Simplified Chinese dictionary (the key-set source of truth). */
+ export const zh = {
++  'reference.dropHint': "松开以引用会话",
++  'reference.loading': "正在准备会话引用…",
++  'reference.failed': "草稿已变化或引用不可用，请重新拖入",
++  'reference.self': "不能引用当前会话自身",
+   'quote.remove': '移除引用',
+   'shortcut.newline': '换行',
+   'shortcut.complementary': '使用互补的 Queue／Steer 方式',
+@@ -431,6 +435,10 @@
+ 
+ /** English dictionary, checked complete against the zh key set. */
+ export const en = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Remove quote',
+   'shortcut.newline': 'New line',
+   'shortcut.complementary': 'Use the complementary Queue / Steer action',
+@@ -852,6 +860,10 @@
+ 
+ /** Japanese copy, checked against the English keys. */
+ export const ja = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': '引用を削除',
+   'shortcut.newline': '改行',
+   'shortcut.complementary': '補助のキュー / 実行中の指示変更を使用',
+@@ -1271,6 +1283,10 @@
+ 
+ /** Spanish dictionary, checked against the English keys. */
+ export const es = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Eliminar cotización',
+   'shortcut.newline': 'Nueva linea',
+   'shortcut.complementary': 'Usar la acción alternativa de poner en cola o redirigir',
+@@ -1692,6 +1708,10 @@
+ 
+ /** French dictionary, checked against the English keys. */
+ export const fr = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Supprimer le devis',
+   'shortcut.newline': 'Nouvelle ligne',
+   'shortcut.complementary': 'Utiliser l’action alternative de mise en attente ou de guidage',
+@@ -2113,6 +2133,10 @@
+ 
+ /** German dictionary, checked against the English keys. */
+ export const de = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Zitat entfernen',
+   'shortcut.newline': 'Neue Zeile',
+   'shortcut.complementary': 'Die alternative Aktion zum Vormerken oder Lenken verwenden',
+@@ -2534,6 +2558,10 @@
+ 
+ /** Russian dictionary, checked against the English keys. */
+ export const ru = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Удалить цитату',
+   'shortcut.newline': 'Новая строка',
+   'shortcut.complementary': 'Использовать альтернативное действие: поставить в очередь или направить',
+@@ -2955,6 +2983,10 @@
+ 
+ /** Portuguese dictionary, checked against the English keys. */
+ export const pt = {
++  'reference.dropHint': "Release to reference this session",
++  'reference.loading': "Preparing session reference…",
++  'reference.failed': "Draft changed or reference unavailable; drag it again",
++  'reference.self': "A session cannot reference itself",
+   'quote.remove': 'Remover cotação',
+   'shortcut.newline': 'Nova linha',
+   'shortcut.complementary': 'Usar a ação alternativa de enfileirar ou orientar',
+===================================================================
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+@@ -1,10 +1,11 @@
+-import { useCallback, useEffect, useRef, useState } from 'react'
++import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+ import clsx from 'clsx'
+ import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+ import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
+ import type { ConversationContentProps, ConversationViewsProps, InputZone } from '../contract/slots.ts'
+ import { HeroShell, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
+ import css from './ConversationRoot.module.css'
++import { SessionReferenceDropContext, SessionReferenceDropZone } from '../input/session-reference-drop-zone.ts'
+ 
+ function ConversationSessionView({ renderSlot }: ConversationViewsProps) {
+   return renderSlot('conversation.session', {})
+@@ -25,6 +26,15 @@
+     useWorkspaces, useInput, useComposerBlock, useWorkspaceMark, renderSlot, renderSlotChain,
+     moveDraft, t, useFactorySlot,
+   } = props
++  const [referenceHover, setReferenceHover] = useState(false)
++  const referenceZone = useMemo(() => new SessionReferenceDropZone(setReferenceHover), [])
++  useEffect(() => { setReferenceHover(false) }, [sessionId, props.variant])
++  // Cleanup/feedback only. Never accept or sort at document level.
++  useEffect(() => {
++    const reset = (): void => { setReferenceHover(false) }
++    document.addEventListener('dragend', reset)
++    return () => { document.removeEventListener('dragend', reset) }
++  }, [])
+   const session = useSession(snapshot => snapshot)
+   const Views = useFactorySlot('views', ConversationSessionView)
+   const WidthControls = useFactorySlot('widthControls', NoConversationWidthControls)
+@@ -200,11 +210,16 @@
+   )
+ 
+   return (
++    <SessionReferenceDropContext.Provider value={referenceZone}>
+     <div
+       ref={setBody}
+       className={clsx(css.body, props.variant === 'embedded' && css.embeddedBody)}
+       data-conversation-content=""
+       data-conversation-variant={props.variant}
++      data-session-reference-drop={referenceHover || undefined}
++      onDragOverCapture={event => { referenceZone.route('over', event, sessionId, props.variant === 'main') }}
++      onDropCapture={event => { referenceZone.route('drop', event, sessionId, props.variant === 'main') }}
++      onDragLeaveCapture={event => { referenceZone.route('leave', event, sessionId, props.variant === 'main') }}
+       data-conversation-session={sessionId}
+       data-conversation-region="chat"
+       data-content-phase={phase}
+@@ -219,6 +234,8 @@
+         ),
+       })}
+       <WidthControls container={body} phase={phase} />
++      {referenceHover && <div className={css.referenceDropArea} role="status">{t('reference.dropHint')}</div>}
+     </div>
++    </SessionReferenceDropContext.Provider>
+   )
+ }
+===================================================================
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
+@@ -621,6 +621,21 @@
+   --dsh-conversation-viewport-height: initial;
+ }
+ 
++.referenceDropArea {
++  position: absolute;
++  inset: 8px;
++  z-index: 20;
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  pointer-events: none;
++  border: 1px dashed var(--dsw-alias-label-secondary);
++  border-radius: 12px;
++  background: color-mix(in srgb, var(--dsw-alias-bg-base) 85%, transparent);
++  color: var(--dsw-alias-label-primary);
++  font-size: 14px;
++}
++
+ /* An embedded occurrence makes no room: its column already follows its frame's width. */
+ .embeddedBody {
+   overflow: hidden;
+===================================================================
+--- a/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
++++ b/packages/client/ui-conversation/src/client/skeleton/InputBar.module.css
+@@ -480,3 +480,7 @@
+ .activity { display: flex; align-items: center; flex: none; }
+ .activity:empty { display: none; }
+ .activityExpanded { flex: 1; min-width: 0; }
++
++/* Transient drop feedback; the native composer keeps its normal geometry/style. */
++.card[data-session-reference-drop] { outline: 1px solid var(--dsw-alias-label-primary); outline-offset: 2px; }
++.referenceDropHint { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; padding: 2px 8px; }
+===================================================================
+--- a/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
++++ b/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
+@@ -4,8 +4,8 @@
+  * @see [Shell and standard props](../../../README.md#shell-and-standard-props)
+  */
+ 
+-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+-import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'react'
++import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
++import type { ChangeEvent, DragEvent, KeyboardEvent, MouseEvent } from 'react'
+ import clsx from 'clsx'
+ import {
+   focusWithoutRing, IconPlusOutlineMedium, IconTriangleRightFillRegular, IconWarningOutlineRegular, Toast, Tooltip,
+@@ -28,6 +28,9 @@
+   keepDraftFocus, revealDraftSelection,
+ } from '../input/editor/view-binding.ts'
+ import { resolveSubmitMode } from '../input/submission-policy.ts'
++import { SessionReferenceDropTransaction } from '../input/session-reference-drop.ts'
++import { SessionReferenceDropContext } from '../input/session-reference-drop-zone.ts'
++import { isSessionReferenceDrag, readSessionReferenceDrag } from '../input/session-reference-drag.mjs'
+ import { attachmentErrorText, imageSizeText } from '../image-labels.ts'
+ import { IMAGE_MEDIA_TYPES, isImageMediaType } from '../service.ts'
+ import { ContextMeter } from './ContextMeter.tsx'
+@@ -37,7 +40,7 @@
+ export type InputBarProps = ComposerBarProps<keyof typeof inputBarChildren>
+ 
+ export const InputBar = memo(function InputBar({
+-  useSession, useInput, inputActions, keyboard, addFiles, removeAttachment, resolveDraftAttachments,
++  useSession, useInput, inputActions, keyboard, insertSessionReference, addFiles, removeAttachment, resolveDraftAttachments,
+   retryFileUpload, registerFileIntake,
+   toggleCommandMenu, stop, retry, resumeQueue, t,
+   renderSlot, renderSlotChain, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
+@@ -55,7 +58,8 @@
+   // A page whose access snapshot excludes prompting, stopping, or uploading to this Session is offered
+   // no Send, no Stop, or no file intake rather than a disabled control. `useAccess` is undefined only
+   // without a Session, where the bar is an inert placeholder with no keyboard, stop, or file intake.
+-  const promptDenied = useAccess('session/prompt') === false
++  const promptAccess = useAccess('session/prompt')
++  const promptDenied = promptAccess === false
+   const cancelDenied = useAccess('session/cancel') === false
+   const uploadDenied = useAccess('fileUploads/upload') === false
+   const resumeQueueDenied = useAccess('session/resumeQueue') === false
+@@ -160,6 +164,86 @@
+   const workspaceTrigger = inert && !removed && onRequestWorkspace !== undefined
+   const editorDisabled = removed || (locked && !workspaceTrigger)
+   const editable = live && !locked && !machineBusy
++  const [referenceHover, setReferenceHover] = useState(false)
++  const [referencePending, setReferencePending] = useState(false)
++  const referenceTransaction = useMemo(() => new SessionReferenceDropTransaction(), [])
++  const referenceRequest = useRef(0)
++  const referenceZone = useContext(SessionReferenceDropContext)
++  const referenceCurrent = useRef({ sessionId, keyboard, inputActions, editable, occurrence, promptAllowed: promptAccess === true })
++  referenceCurrent.current = { sessionId, keyboard, inputActions, editable, occurrence, promptAllowed: promptAccess === true }
++  useLayoutEffect(() => {
++    referenceTransaction.cancel()
++    referenceRequest.current++
++    setReferenceHover(false)
++    setReferencePending(false)
++    return () => { referenceTransaction.cancel(); referenceRequest.current++ }
++  }, [sessionId, keyboard, occurrence, referenceTransaction])
++  const referenceAvailable = (): boolean => {
++    const value = referenceCurrent.current, card = cardRef.current
++    if (value.occurrence !== 'main' || value.sessionId === undefined || !value.keyboard || !value.inputActions
++      || !value.editable || !value.promptAllowed || !insertSessionReference || !card?.isConnected) return false
++    if (card.closest('[inert],[hidden],[aria-hidden="true"]') !== null || card.checkVisibility?.({ checkVisibilityCSS: true }) === false) return false
++    const active = card.ownerDocument.activeElement
++    const modal = active instanceof Element ? active.closest('[aria-modal="true"]') : null
++    return modal === null || card.contains(modal)
++  }
++  const onReferenceDragOver = (event: DragEvent<HTMLElement>): void => {
++    if (!isSessionReferenceDrag(event.dataTransfer)) return
++    event.preventDefault(); event.stopPropagation()
++    const accepts = referenceAvailable()
++    event.dataTransfer.dropEffect = accepts ? 'copy' : 'none'
++    setReferenceHover(accepts)
++  }
++  const onReferenceDrop = (event: DragEvent<HTMLElement>): void => {
++    if (!isSessionReferenceDrag(event.dataTransfer)) return
++    event.preventDefault(); event.stopPropagation()
++    event.dataTransfer.dropEffect = 'copy'
++    setReferenceHover(false)
++    setReferencePending(false)
++    referenceTransaction.cancel()
++    const request = ++referenceRequest.current
++    const payload = readSessionReferenceDrag(event.dataTransfer)
++    if (!referenceAvailable() || payload === null || !inputActions || !keyboard || !insertSessionReference) {
++      event.dataTransfer.dropEffect = 'none'
++      if (occurrence === 'main') showToast(t('reference.failed'))
++      return
++    }
++    if (payload.sessionId === sessionId) { showToast(t('reference.self')); return }
++    const targetId = sessionId, targetKeyboard = keyboard, targetActions = inputActions
++    const span = inputActions.captureInsertion()
++    const current = (): boolean => request === referenceRequest.current && referenceAvailable()
++      && referenceCurrent.current.sessionId === targetId && referenceCurrent.current.keyboard === targetKeyboard
++      && referenceCurrent.current.inputActions === targetActions
++    setReferencePending(true)
++    focusDraftEditor(keyboard.editor, revealSelection)
++    void referenceTransaction.insert(insertSessionReference, payload.sessionId, span, current).then(result => {
++      if (request !== referenceRequest.current) return
++      setReferencePending(false)
++      if (!current()) return
++      if (result !== 'inserted') showToast(t('reference.failed'))
++      else if (cardRef.current?.contains(document.activeElement)) focusDraftEditor(targetKeyboard.editor, revealSelection)
++    })
++  }
++  const onReferenceDragLeave = (event: DragEvent<HTMLElement>): void => {
++    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setReferenceHover(false)
++  }
++  // Register the concrete mounted composer, not a global Session-id editor route.
++  // Event closures are refreshed without unregistering/cancelling on hover renders.
++  const referenceHandlers = useRef({ over: onReferenceDragOver, drop: onReferenceDrop, leave: onReferenceDragLeave })
++  referenceHandlers.current = { over: onReferenceDragOver, drop: onReferenceDrop, leave: onReferenceDragLeave }
++  useLayoutEffect(() => {
++    if (occurrence !== 'main' || sessionId === undefined || keyboard === undefined || referenceZone === undefined) return
++    return referenceZone.register({
++      sessionId,
++      over: event => { referenceHandlers.current.over(event) },
++      drop: event => { referenceHandlers.current.drop(event) },
++      leave: event => { referenceHandlers.current.leave(event) },
++      cancel: () => {
++        referenceTransaction.cancel(); referenceRequest.current++
++        setReferenceHover(false); setReferencePending(false)
++      },
++    })
++  }, [referenceZone, sessionId, keyboard, occurrence, referenceTransaction])
+   const steeringAvailable = subagent === null || subagent.address.mode === 'continuable'
+   const canSteerQueue = !locked && !machineBusy && !commandMenuOpen && empty && running && steeringAvailable
+     && input.queue.length > 0
+@@ -461,6 +545,11 @@
+         tabIndex={-1}
+         className={clsx(css.card, workspaceTrigger && css.cardWorkspaceTrigger)}
+         data-composer-card
++        data-session-reference-drop={referenceHover || referencePending || undefined}
++        aria-busy={referencePending || undefined}
++        onDragOverCapture={onReferenceDragOver}
++        onDragLeaveCapture={onReferenceDragLeave}
++        onDropCapture={onReferenceDrop}
+         data-composer-session={sessionId}
+         onClick={workspaceTrigger ? onRequestWorkspace : undefined}
+         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
+@@ -490,6 +579,7 @@
+             thing that scrolls. Chips are decorator portals inside the same
+             surface, so wrapping, caret geometry, and scrolling are the
+             browser's own. */}
++        {(referenceHover || referencePending) && <div className={css.referenceDropHint} role="status">{t(referencePending ? 'reference.loading' : 'reference.dropHint')}</div>}
+         <DraftEditor
+           classNames={css}
+           editor={editor}

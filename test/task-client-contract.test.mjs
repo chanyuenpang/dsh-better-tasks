@@ -221,7 +221,12 @@ test('idle input is subordinate to Final and preserves its draft while hidden', 
   assert.match(view, /active: inputExpanded/)
   assert.match(source, /createTaskInputManager\(\{/)
   assert.match(source, /getConversation: \(\) => ctx\.get\('conversation'\)/)
-  assert.match(source, /getStatus: \(id\) => ctx\.get\('uiSession'\)\?\.sessionStatus\.getSnapshot\(\)\.get\(id\)/)
+  // 0.4.0-rc.1 routes `uiSession.sessionStatus` through the caller's inject; the
+  // sidebar reads the sub-service from the store instead and keeps a guarded
+  // legacy fallback for older generations.
+  assert.match(source, /const service = ctx\.get\('uiSession:sessionStatus'\)\s*if \(service !== undefined\) return service\s*try \{ return ctx\.get\('uiSession'\)\?\.sessionStatus \} catch \{ return undefined \}/)
+  assert.match(source, /getStatus: \(id\) => sessionStatusService\(\)\?\.getSnapshot\(\)\.get\(id\)/)
+  assert.doesNotMatch(source, /ctx\.get\('uiSession'\)\?\.sessionStatus\.getSnapshot/)
   assert.match(source, /taskInputs\.rename\(action\.id, text\)/)
   assert.doesNotMatch(input, /onSend|setDraft|listSkills|element\('textarea'/)
   assert.doesNotMatch(source, /sessions\?\.binding\(action\.id\)|listTaskSkills\(/)

@@ -23,6 +23,8 @@
 
 ## 当前公开组合与 tag 规则
 
+[DSH 0.4.0-rc.1 / Tasks 0.5.5](<dsh-0.4.0-rc.1-candidate.md>) 使用组合标识 `dsh-v0.4.0-rc.1-tasks-v0.5.5`。GitHub Pre-release 分发完整七包；2026-12-28 通过原生 Desktop 启动门禁，证据见[脱敏记录](<../provenance/releases/dsh-v0.4.0-rc.1-tasks-v0.5.5.validation.json>)。
+
 [DSH 0.3.0-rc.5 / Tasks 0.5.3](<dsh-0.3.0-rc.5-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.5-tasks-v0.5.3`。GitHub Pre-release 分发完整七包；2026-12-27 通过原生 Desktop 启动门禁，证据见[脱敏记录](<../provenance/releases/dsh-v0.3.0-rc.5-tasks-v0.5.3.validation.json>)。
 
 [DSH 0.3.0-rc.4 / Tasks 0.5.2](<dsh-0.3.0-rc.4-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.4-tasks-v0.5.2`。GitHub Pre-release 分发完整七包。发布前必须同时验证按路径加载的六个入口、实际 served client 哈希与目标 Desktop 的冷启动，不能仅核对包名和版本。
@@ -44,6 +46,8 @@
 - Tasks 0.4.2 是本轮 rc.3 适配候选，见[适配记录](<dsh-0.2.2-rc.3-support.md>)和[候选安装说明](<install-rc3.md>)。公开 rc.2 / Tasks 0.4.1 入口保留；候选的七包与精确 rc.3 启动证据单独交付，不将源码提交或 tag 当成 GitHub/npm 已发布。
 
 ## 本次组合与历史内容
+
+0.5.5 / DSH 0.4.0-rc.1：修复 0.4 运行时下任务输入面无法发送 prompt。该线把会话状态注册为 `uiSession:sessionStatus` 子服务，经 `ctx.get('uiSession').sessionStatus` 访问会按调用方 inject 校验并抛错；主包改从 store 读取子服务（保留旧代际回退），`ui-user-questions` fork 同样修正。其余五个 fork 与 0.5.4 字节一致；完整七包在 rc.1 Windows Desktop 原生冷启动门禁通过。
 
 0.5.3 / DSH 0.3.0-rc.5：六包按 rc.5 源码与官方包重建，接管模块源码与 rc.4 相同，沿用已审查的源码补丁；主包与 0.5.2 功能相同，`engines.dsh` 与两个 Host peer 精确指定 0.3.0-rc.5。七包与校验过 integrity 的官方 rc.5 包相比仅 `lib/client.js` 不同；完整七包在 rc.5 Windows Desktop 原生冷启动门禁通过后发布，不为修改说明重打包。
 

@@ -1,6 +1,6 @@
 {
   "name": "@veewo/dsh-better-tasks",
-  "version": "0.5.3",
+  "version": "0.5.5",
   "type": "module",
   "description": "DSH Desktop sidebar replacement with native pinned-task cards and independent task input surfaces.",
   "publishConfig": {
@@ -72,15 +72,15 @@
   "license": "MIT",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.3.0-rc.5"
+    "dsh": "0.4.0-rc.1"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.18.2",
     "zod": "^4.4.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-session-query": "0.3.0-rc.5",
-    "@deepseek-ai/dsh-storage-domain": "0.3.0-rc.5"
+    "@deepseek-ai/dsh-session-query": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.1"
   },
   "devDependencies": {
     "diff": "^9.0.0"

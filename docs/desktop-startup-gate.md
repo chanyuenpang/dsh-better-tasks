@@ -72,3 +72,7 @@ DSH `0.3.0-rc.4` / Tasks `0.5.2`，Node `24.22.3`，pnpm `11.28.5`。589 项通�
 ## 本次实测：2026-12-27
 
 DSH `0.3.0-rc.5` / Tasks `0.5.3`，Node `24.22.3`，pnpm `11.28.5`。589 项通过，合同 `attachable`。运行器指纹更新为 rc.5 官方签名载体（EXE / `app.asar` 哈希，`app-update.yml` 不变），先以 `Get-AuthenticodeSignature` 与 `Get-FileHash` 核实。离线准备脚本在私有目录按本页第 9 行的规则适配：Tasks 七包来自发布目录，共存的 Better File Viewer 以本轮 `0.1.24` 归档替换其 `file:` 依赖作为第八个资产，Cindy 与自动服务管理器显式禁用。隔离 Host `http://127.0.0.1:6705/`，渲染器 `dsh-app://app/`，105 个 Client 激活，8/8 响应匹配，浏览器错误和残留监听均为零，Job 已空，协议值和原监听未变化。[脱敏结果](../provenance/releases/dsh-v0.3.0-rc.5-tasks-v0.5.3.validation.json)。
+
+## 本次实测：2026-12-28
+
+DSH `0.4.0-rc.1` / Tasks `0.5.5`，Node `24.22.3`，pnpm `11.28.5`。运行器指纹更新为 rc.1 官方签名载体（EXE / `app.asar` 哈希；签名者与 `app-update.yml` 发布者一致，`app-update.yml` 哈希不变）。隔离 Host `http://127.0.0.1:57623/`，渲染器 `dsh-app://app/`，108 个客户端激活，7/7 响应匹配，浏览器错误和残留监听均为零，Job 已空，协议值和原监听未变化。[脱敏结果](../provenance/releases/dsh-v0.4.0-rc.1-tasks-v0.5.5.validation.json)。

@@ -126,7 +126,7 @@ export async function installProjectAppearance(ctx) {
     },
   })
 
-  ctx.provide('projectAppearanceRegistry', registry)
+  ctx.effect(() => ctx.reflect.provide('projectAppearanceRegistry', registry), 'dsh-better-tasks: appearance registry')
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: '/api/project-appearance',

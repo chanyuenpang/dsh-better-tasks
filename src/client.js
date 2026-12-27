@@ -1787,7 +1787,7 @@ function SidebarRegion({ wide, collapsed, view, setView, twoColumns, preferences
     return { useSectionScroller: () => section }
   })
   const workspace = () => renderSlot('sidebar.workspaces', {
-    wide, expandSidebar: () => { if (collapsed) toggleSidebar() },
+    wide, collapsed, expandSidebar: () => { if (collapsed) toggleSidebar() },
   }, { hookContext })
   if (!wide) return workspace()
   return element('div', { className: 'dbt-region-shell' },
@@ -2265,11 +2265,24 @@ function mountSidebar(ctx, taskPins, taskPreferences, actionNotices) {
 
   // Optional factory lookup keeps startup independent of the input providers.
   // The surface owns its retained generation; metadata reads are not editor leases.
+  // 0.4.0-rc.1 registers the Session status map as the `uiSession:sessionStatus`
+  // sub-service. Reaching it as `ctx.get('uiSession').sessionStatus` resolves
+  // `uiSession:sessionStatus` on THIS scope, which throws
+  // `cannot get property "uiSession:sessionStatus" without inject` unless the
+  // caller declares that key. `ctx.get` reads the store without the inject
+  // requirement, so the sidebar keeps no load-order dependency on the status
+  // provider. Older generations expose it as a plain member; the guarded
+  // fallback keeps them sending and degrades to undefined, never a throw.
+  const sessionStatusService = () => {
+    const service = ctx.get('uiSession:sessionStatus')
+    if (service !== undefined) return service
+    try { return ctx.get('uiSession')?.sessionStatus } catch { return undefined }
+  }
   const taskInputs = createTaskInputManager({
     getConversation: () => ctx.get('conversation'),
     getSessions: () => ctx.get('sessions'),
-    getStatus: (id) => ctx.get('uiSession')?.sessionStatus.getSnapshot().get(id),
-    getGoals: () => ctx.get('remote.goals') ?? ctx.get('remote')?.goals,
+    getStatus: (id) => sessionStatusService()?.getSnapshot().get(id),
+    getGoals: () => ctx.get('remote:goals') ?? ctx.get('remote')?.goals,
     isPinned: (id) => taskPins.source.getSnapshot().queue.sessionIds.includes(id),
   })
   const createTaskInput = (sessionId, options) => taskInputs.create(sessionId, {
@@ -2364,7 +2377,7 @@ export function apply(ctx) {
   const actionNotices = createActionNoticeStore()
   ctx.effect(() => actionNotices.attach(), 'dsh-better-tasks: action notices')
   const taskPreferences = createTaskPreferencesStore()
-  ctx.provide('betterTaskPins', taskPins)
+  ctx.effect(() => ctx.reflect.provide('betterTaskPins', taskPins), 'dsh-better-tasks: pin service')
   ctx.effect(() => taskPins.start(), 'dsh-better-tasks: pin projection')
   // Settings, two generations, neither name in the module-level `inject`:
   //   0.1.5 -> `settingsScope.bind({ namespace })` returns the read/write scope.

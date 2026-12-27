@@ -1,0 +1,308 @@
+===================================================================
+--- a/packages/client/ui-workspace/src/client/index.ts
++++ b/packages/client/ui-workspace/src/client/index.ts
+@@ -43,6 +43,8 @@
+ import { UiWorkspaceService } from './navigation.ts'
+ import { createWorkspaceViewStore } from './stores.ts'
+ import { WorkspaceBrowser } from './rows/WorkspaceBrowser.tsx'
++import { withRegionBoundary } from './region-boundary.tsx'
++import { openProjectAppearancePicker } from './project-appearance.tsx'
+ import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from './session-actions/ArchiveSession.tsx'
+ import { derive } from './session-actions/derived.ts'
+ import { registerSessionMenus } from './session-actions/context-menus.tsx'
+@@ -351,6 +353,7 @@
+   ctx.slots.inject('contextMenu.icon', function* () {
+     for (const [key, Icon] of Object.entries({
+       'workspace.rename': IconEditOutlineRegular, 'workspace.delete': IconTrashOutlineRegular,
++      'workspace.appearance': IconEditOutlineRegular,
+       'workspace.pin': IconPinOutlineRegular, 'workspace.unpin': IconPinFillRegular,
+       'workspace.archive': IconArchiveOutlineRegular, 'workspace.unarchive': IconUnarchiveOutlineRegular,
+       'workspace.fork': IconBranchOutlineRegular, 'workspace.copy': IconCopyOutlineRegular,
+@@ -358,6 +361,14 @@
+     })) yield ctx.slots.register({ name: 'contextMenu.icon', key }, Icon)
+   })
+   ctx.effect(() => ctx.contextMenus.register({
++    id: 'workspace.appearance', target: 'workspace', order: 50,
++    resolve: ({ workspaceId }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()
++      ? [{ id: 'appearance', label: ctx.locale.bind(NS)('appearance.menu'), icon: { key: 'workspace.appearance' },
++        run: () => { void openProjectAppearancePicker(String(workspaceId), ctx.locale.bind(NS)).catch((reason: unknown) => {
++          ctx.logger?.warn?.('project appearance picker failed: %s', reason instanceof Error ? reason.message : String(reason))
++        }) } }] : [],
++  }), 'workspace: appearance menu action')
++  ctx.effect(() => ctx.contextMenus.register({
+     id: 'workspace.edit', target: 'workspace', order: 100,
+     resolve: ({ workspaceId }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()
+       ? [{ id: 'edit', label: ctx.locale.bind(NS)('project.edit'), icon: { key: 'workspace.rename' }, run: () => { requestProjectEdit(workspaceId) } }] : [],
+@@ -445,7 +456,7 @@
+       inject: browserInjected,
+       locale: NS,
+     },
+-    WorkspaceBrowser,
++    withRegionBoundary('sidebar.workspaces', WorkspaceBrowser),
+   ))
+   ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
+     name: 'contextMenu.content', key: 'session',
+===================================================================
+--- a/packages/client/ui-workspace/src/client/locales.ts
++++ b/packages/client/ui-workspace/src/client/locales.ts
+@@ -32,6 +32,12 @@
+   'orderBy.label': '排序方式',
+   'orderBy.manual': '手动排序',
+   'orderBy.updated': '最近更新',
++  'activityRange.label': '活动范围',
++  'activityRange.all': '不限',
++  'activityRange.1d': '1天',
++  'activityRange.3d': '3天',
++  'activityRange.7d': '7天',
++  'activityRange.14d': '14天',
+   'filterBy.label': '筛选会话',
+   'viewOptions.hideArchived': '隐藏已归档',
+   'viewOptions.showArchived': '全部对话（显示已归档）',
+@@ -117,6 +123,13 @@
+   'actions.unpin': '取消置顶',
+   'actions.newSession': '新会话',
+   'actions.newSession.aria': '在“{name}”中新建会话',
++  'appearance.menu': '设置图标和颜色',
++  'appearance.pickerTitle': '设置项目图标和颜色',
++  'appearance.search': '搜索图标',
++  'appearance.cancel': '取消',
++  'appearance.save': '保存',
++  'appearance.loadFailed': '无法载入图标目录',
++  'appearance.saveFailed': '保存项目外观失败',
+   'status.running': '进行中',
+   'status.subagentsRunning.one': '{n} 个子智能体运行中',
+   'status.subagentsRunning.other': '{n} 个子智能体运行中',
+@@ -162,7 +175,7 @@
+ export type WorkspaceKey = keyof typeof zh
+ 
+ /** English dictionary, checked complete against the zh key set. */
+-export const en = {
++export const en: Record<WorkspaceKey, string> = {
+   'defaultWorkspace.failed': 'Unable to create default workspace. Use Choose workspace to select a folder.',
+   'draft.workspaceRequired': 'Choose a workspace first.',
+   'draft.initializationFailed': 'Could not fill the draft. Please try again shortly.',
+@@ -189,6 +202,12 @@
+   'orderBy.label': 'Order by',
+   'orderBy.manual': 'Manual',
+   'orderBy.updated': 'Last updated',
++  'activityRange.label': 'Activity range',
++  'activityRange.all': 'Any time',
++  'activityRange.1d': '1 day',
++  'activityRange.3d': '3 days',
++  'activityRange.7d': '7 days',
++  'activityRange.14d': '14 days',
+   'filterBy.label': 'Filter sessions',
+   'viewOptions.hideArchived': 'Hide archived',
+   'viewOptions.showArchived': 'All conversations (show archived)',
+@@ -274,6 +293,13 @@
+   'actions.unpin': 'Unpin',
+   'actions.newSession': 'New session',
+   'actions.newSession.aria': 'New session in {name}',
++  'appearance.menu': 'Set icon and colour',
++  'appearance.pickerTitle': 'Project icon and colour',
++  'appearance.search': 'Search icons',
++  'appearance.cancel': 'Cancel',
++  'appearance.save': 'Save',
++  'appearance.loadFailed': 'Could not load the icon catalog',
++  'appearance.saveFailed': 'Could not save the project appearance',
+   'status.running': 'Running',
+   'status.subagentsRunning.one': '{n} subagent running',
+   'status.subagentsRunning.other': '{n} subagents running',
+@@ -317,6 +343,18 @@
+ 
+ /** Japanese copy, checked against the English keys. */
+ export const ja = {
++  'activityRange.label': 'アクティビティ期間',
++  'activityRange.all': 'すべて',
++  'activityRange.1d': '1日',
++  'activityRange.3d': '3日',
++  'activityRange.7d': '7日',
++  'activityRange.14d': '14日',
++  'appearance.pickerTitle': 'プロジェクトのアイコンと色',
++  'appearance.search': 'アイコンを検索',
++  'appearance.cancel': 'キャンセル',
++  'appearance.save': '保存',
++  'appearance.loadFailed': 'アイコンを読み込めませんでした',
++  'appearance.saveFailed': 'プロジェクトの外観を保存できませんでした',
+   'defaultWorkspace.failed': 'デフォルトのワークスペースを作成できません。ワークスペースを選択してフォルダーを選んでください。',
+   'draft.workspaceRequired': '先にワークスペースを選択してください。',
+   'draft.initializationFailed': '下書きを埋め込めませんでした。しばらくしてからもう一度お試しください。',
+@@ -376,6 +414,7 @@
+   'delete.desc': '「{name}」をワークスペース一覧から削除します。フォルダとセッションログは保持されます。このワークスペースのセッションは「未分類」に表示されます。',
+   'delete.pending': 'ワークスペースを削除中…',
+   'menu.fork': 'セッションをフォーク',
++  'appearance.menu': 'アイコンと色を設定',
+   'menu.archiveSession': 'セッションをアーカイブ',
+   'menu.unarchiveSession': 'セッションのアーカイブを解除',
+   'menu.archiveAllSessions': 'すべてのセッションをアーカイブ',
+@@ -471,6 +510,18 @@
+ 
+ /** Spanish dictionary, checked against the English keys. */
+ export const es = {
++  'activityRange.label': 'Periodo de actividad',
++  'activityRange.all': 'Cualquier fecha',
++  'activityRange.1d': '1 día',
++  'activityRange.3d': '3 días',
++  'activityRange.7d': '7 días',
++  'activityRange.14d': '14 días',
++  'appearance.pickerTitle': 'Icono y color del proyecto',
++  'appearance.search': 'Buscar iconos',
++  'appearance.cancel': 'Cancelar',
++  'appearance.save': 'Guardar',
++  'appearance.loadFailed': 'No se pudieron cargar los iconos',
++  'appearance.saveFailed': 'No se pudo guardar el aspecto del proyecto',
+   'defaultWorkspace.failed': 'No se puede crear el espacio de trabajo predeterminado. Utilice Elegir espacio de trabajo para seleccionar una carpeta.',
+   'draft.workspaceRequired': 'Elija un espacio de trabajo primero.',
+   'draft.initializationFailed': 'No se pudo completar el borrador. Inténtelo de nuevo en breve.',
+@@ -530,6 +581,7 @@
+   'delete.desc': 'Esto elimina "{name}" de la lista de espacios de trabajo. Se conservarán los registros de carpetas y sesiones. Sus sesiones aparecerán en Desagrupadas.',
+   'delete.pending': 'Eliminando espacio de trabajo…',
+   'menu.fork': 'Crear una bifurcación de la sesión',
++  'appearance.menu': 'Establecer icono y color',
+   'menu.archiveSession': 'Sesión de archivo',
+   'menu.unarchiveSession': 'Desarchivar sesión',
+   'menu.archiveAllSessions': 'Archivar todas las sesiones',
+@@ -625,6 +677,18 @@
+ 
+ /** French dictionary, checked against the English keys. */
+ export const fr = {
++  'activityRange.label': 'Période d’activité',
++  'activityRange.all': 'À tout moment',
++  'activityRange.1d': '1 jour',
++  'activityRange.3d': '3 jours',
++  'activityRange.7d': '7 jours',
++  'activityRange.14d': '14 jours',
++  'appearance.pickerTitle': 'Icône et couleur du projet',
++  'appearance.search': 'Rechercher des icônes',
++  'appearance.cancel': 'Annuler',
++  'appearance.save': 'Enregistrer',
++  'appearance.loadFailed': 'Impossible de charger les icônes',
++  'appearance.saveFailed': 'Impossible d’enregistrer l’apparence du projet',
+   'defaultWorkspace.failed': 'Impossible de créer un espace de travail par défaut. Utilisez Choisir un espace de travail pour sélectionner un dossier.',
+   'draft.workspaceRequired': "Choisissez d'abord un espace de travail.",
+   'draft.initializationFailed': 'Impossible de remplir le projet. Veuillez réessayer sous peu.',
+@@ -684,6 +748,7 @@
+   'delete.desc': 'Cela supprime « {name} » de la liste des espaces de travail. Les journaux de dossiers et de sessions seront conservés. Ses sessions apparaîtront sous Non groupées.',
+   'delete.pending': "Suppression de l'espace de travail…",
+   'menu.fork': 'Créer une branche de la session',
++  'appearance.menu': 'Définir l’icône et la couleur',
+   'menu.archiveSession': "Séance d'archivage",
+   'menu.unarchiveSession': 'Session de désarchivage',
+   'menu.archiveAllSessions': 'Archiver toutes les sessions',
+@@ -779,6 +844,18 @@
+ 
+ /** German dictionary, checked against the English keys. */
+ export const de = {
++  'activityRange.label': 'Aktivitätszeitraum',
++  'activityRange.all': 'Jederzeit',
++  'activityRange.1d': '1 Tag',
++  'activityRange.3d': '3 Tage',
++  'activityRange.7d': '7 Tage',
++  'activityRange.14d': '14 Tage',
++  'appearance.pickerTitle': 'Projektsymbol und Farbe',
++  'appearance.search': 'Symbole suchen',
++  'appearance.cancel': 'Abbrechen',
++  'appearance.save': 'Speichern',
++  'appearance.loadFailed': 'Symbole konnten nicht geladen werden',
++  'appearance.saveFailed': 'Projektdarstellung konnte nicht gespeichert werden',
+   'defaultWorkspace.failed': 'Der Standardarbeitsbereich kann nicht erstellt werden. Verwenden Sie „Arbeitsbereich auswählen“, um einen Ordner auszuwählen.',
+   'draft.workspaceRequired': 'Wählen Sie zunächst einen Arbeitsbereich.',
+   'draft.initializationFailed': 'Der Entwurf konnte nicht ausgefüllt werden. Bitte versuchen Sie es in Kürze noch einmal.',
+@@ -838,6 +915,7 @@
+   'delete.desc': 'Dadurch wird „{name}“ aus der Arbeitsbereichsliste entfernt. Die Ordner- und Sitzungsprotokolle werden aufbewahrt. Seine Sitzungen werden unter „Nicht gruppiert“ angezeigt.',
+   'delete.pending': 'Arbeitsbereich wird gelöscht…',
+   'menu.fork': 'Sitzung abzweigen',
++  'appearance.menu': 'Symbol und Farbe festlegen',
+   'menu.archiveSession': 'Archivsitzung',
+   'menu.unarchiveSession': 'Sitzung dearchivieren',
+   'menu.archiveAllSessions': 'Alle Sitzungen archivieren',
+@@ -933,6 +1011,18 @@
+ 
+ /** Russian dictionary, checked against the English keys. */
+ export const ru = {
++  'activityRange.label': 'Период активности',
++  'activityRange.all': 'За всё время',
++  'activityRange.1d': '1 день',
++  'activityRange.3d': '3 дня',
++  'activityRange.7d': '7 дней',
++  'activityRange.14d': '14 дней',
++  'appearance.pickerTitle': 'Значок и цвет проекта',
++  'appearance.search': 'Поиск значков',
++  'appearance.cancel': 'Отмена',
++  'appearance.save': 'Сохранить',
++  'appearance.loadFailed': 'Не удалось загрузить значки',
++  'appearance.saveFailed': 'Не удалось сохранить оформление проекта',
+   'defaultWorkspace.failed': 'Не удалось создать рабочее пространство по умолчанию. Используйте «Выбрать рабочее пространство», чтобы выбрать папку.',
+   'draft.workspaceRequired': 'Сначала выберите рабочее пространство.',
+   'draft.initializationFailed': 'Не удалось заполнить черновик. Пожалуйста, повторите попытку чуть позже.',
+@@ -1087,6 +1177,18 @@
+ 
+ /** Portuguese dictionary, checked against the English keys. */
+ export const pt = {
++  'activityRange.label': 'Período de atividade',
++  'activityRange.all': 'Qualquer data',
++  'activityRange.1d': '1 dia',
++  'activityRange.3d': '3 dias',
++  'activityRange.7d': '7 dias',
++  'activityRange.14d': '14 dias',
++  'appearance.pickerTitle': 'Ícone e cor do projeto',
++  'appearance.search': 'Pesquisar ícones',
++  'appearance.cancel': 'Cancelar',
++  'appearance.save': 'Salvar',
++  'appearance.loadFailed': 'Não foi possível carregar os ícones',
++  'appearance.saveFailed': 'Não foi possível salvar a aparência do projeto',
+   'defaultWorkspace.failed': 'Não foi possível criar o espaço de trabalho padrão. Use Escolher espaço de trabalho para selecionar uma pasta.',
+   'draft.workspaceRequired': 'Escolha um espaço de trabalho primeiro.',
+   'draft.initializationFailed': 'Não foi possível preencher o rascunho. Por favor, tente novamente em breve.',
+@@ -1146,6 +1248,7 @@
+   'delete.desc': 'Isso remove “{name}” da lista de espaços de trabalho. A pasta e os logs de sessão serão mantidos. Suas sessões aparecerão em Desagrupado.',
+   'delete.pending': 'Excluindo espaço de trabalho…',
+   'menu.fork': 'Bifurcar sessão',
++  'appearance.menu': 'Definir ícone e cor',
+   'menu.archiveSession': 'Sessão de arquivamento',
+   'menu.unarchiveSession': 'Desarquivar sessão',
+   'menu.archiveAllSessions': 'Arquivar todas as sessões',
+===================================================================
+--- a/packages/client/ui-workspace/src/client/stores.ts
++++ b/packages/client/ui-workspace/src/client/stores.ts
+@@ -9,6 +9,7 @@
+ import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+ import { reconcileManualOrder, type ArchivedFilter, type SessionRowState } from './tree.ts'
++import type { ActivityRange } from './activity-range.ts'
+ 
+ /** Browser-local order account for the hierarchy-free flat Session list. */
+ export const FLAT_SESSION_ORDER_KEY = '__flat_session_order__'
+@@ -28,6 +29,8 @@
+   sessionOrderByAccount: Record<string, string[]>
+   /** Archived-row visibility; omitted in pre-filter v5 snapshots and read as 'default'. */
+   archivedFilter?: ArchivedFilter
++  /** Activity window the session list is narrowed to; omitted in pre-range snapshots. */
++  activityRange?: ActivityRange
+ }
+ 
+ type SessionOrderSource = {
+@@ -73,6 +76,7 @@
+     source: SessionOrderSource,
+   ) => void
+   setArchivedFilter: (draft: WorkspaceViewState, filter: ArchivedFilter) => void
++  setActivityRange: (draft: WorkspaceViewState, range: ActivityRange) => void
+ }
+ 
+ /** Copy read-only projections into the persisted mutable store representation. */
+@@ -94,6 +98,7 @@
+       groupExpansion: {},
+       sessionOrderByAccount: {},
+       archivedFilter: 'default',
++      activityRange: 'all',
+     }),
+     persist: 'dsh.workspace.view.v5',
+     actions: {
+@@ -144,6 +149,7 @@
+         }
+       },
+       setArchivedFilter: (d, filter: ArchivedFilter) => { d.archivedFilter = filter },
++      setActivityRange: (d, range: ActivityRange) => { d.activityRange = range },
+     },
+   })
+ }

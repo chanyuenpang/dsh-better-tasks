@@ -45,8 +45,8 @@ $install=Split-Path -Parent $env:DSH_NODE_EXECUTABLE
 $exe=Join-Path $install 'DeepSeek Harness.exe'
 $node=Join-Path $install 'resources/runtime/primary-runtime/dependencies/node/bin/node.exe'
 $pin=[ordered]@{
-  'DeepSeek Harness.exe'='4223910850626B0D523D61D3196FF5404FE232597E6BC29E1E44FCA19CE0F96E'
-  'resources/app.asar'='715C9F5238F0A22F374506F3C529EFB6F5085119703E8A7ACC47E1982F58F80E'
+  'DeepSeek Harness.exe'='F651678719F4EDAE0818F335A720086628FFC20BBDE6104ADED83E040BAF5F3C'
+  'resources/app.asar'='B641E38981F3DD26B1BC872D364DF14F9958C06F31CDE0DD9C8165CDB5108B29'
   'resources/app-update.yml'='097fdfcfd2f51cf0b49f4827f43267754964a639a32b26cbd9ae612eb44fbb13'
 }
 function Verify-Carrier { foreach ($name in $pin.Keys) {

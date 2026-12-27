@@ -35,7 +35,8 @@ test('fork payloads are installed as profile dependencies, never bundled or fetc
 test('package scope and original native option IDs are kept for bundled fork resolution', () => {
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
   assert.ok(manifest.files.includes('cordis.patch.yml'))
-  assert.equal(manifest.engines.dsh, '0.3.0-rc.4')
+  assert.equal(manifest.engines.dsh, '0.3.0-rc.5')
+  assert.ok(manifest.files.includes(`docs/dsh-${manifest.engines.dsh}-candidate.md`))
   const lock = JSON.parse(readDoc('package-lock.json')).packages
   assert.equal(lock[''].version, manifest.version)
   assert.equal(lock[''].engines.dsh, manifest.engines.dsh)

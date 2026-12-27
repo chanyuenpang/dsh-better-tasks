@@ -45,7 +45,7 @@
       "vendoredTarball": "third_party/source/dsh-v0.2.2-rc.3.tar.gz",
       "title": "DeepSeek Harness",
       "profile": "official",
-      "status": "candidate",
+        "status": "prerelease",
       "forkLibrary": "better-tasks-forks-0.2.2-rc.3",
       "overlayVariant": "0.2.2-rc.2",
       "contract": {
@@ -118,6 +118,31 @@
       "contract": {
         "from": "0.3.0-rc.3",
         "note": "Tasks 0.5.2: rebuild all six rc.3 source patches on the identical rc.4 UI sources, including native question deadlines. See the exact seven-package release and startup evidence."
+      }
+    },
+    "0.3.0-rc.5": {
+      "tag": "dsh-v0.3.0-rc.5",
+      "commit": "42235f1263a2e7bd2e07617d27f498dcbb77a261",
+      "tarball": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.3.0-rc.5",
+      "tarballSha256": "e06766beb53aaeaaf2a699cc100d2f3c30036c0c3cb04d0aad1e3647e4bbb5e5",
+      "vendoredTarball": "third_party/source/dsh-v0.3.0-rc.5.tar.gz",
+      "title": "DeepSeek Harness",
+      "profile": "official",
+      "status": "candidate",
+      "forkLibrary": "better-tasks-forks-0.3.0-rc.5",
+      "overlayVariant": "0.2.2-rc.2",
+      "buildToolchain": {
+        "tsdown": "^0.22.2",
+        "lightningcss": "^1.33.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "@types/react": "~19.3.2",
+        "@types/react-dom": "~19.3.0",
+        "typescript": "^6.0.3"
+      },
+      "contract": {
+        "from": "0.3.0-rc.4",
+        "note": "Tasks 0.5.3: unchanged takeover sources; rebuild all six against rc.5 (source patches identical to rc.4). Native Desktop startup gate passed 2026-12-27; see the exact seven-package release and startup evidence."
       }
     }
   }

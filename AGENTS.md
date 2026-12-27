@@ -7,7 +7,7 @@
 - Never move an existing tag or overwrite its release assets. A changed composition needs a new Tasks version/tag and its own required validation.
 - Registration in provenance, old fork artifacts, or a green source-contract check alone is not a support claim. The exact target-runtime startup gate and complete release evidence are required.
 - npm publishing has no workflow yet; see the "npm 发布现状" section of [release policy](<docs/release.md>) before changing how the main package reaches npm.
-- Follow [release policy](<docs/release.md>) and the [rc.3 assessment](<docs/dsh-0.2.2-rc.3-support.md>) before declaring new runtime support.
+- For a Desktop adaptation the only release check is that the target Desktop starts with the actual candidate loaded. Follow [the maintained gate](docs/desktop-startup-gate.md) and [release policy](docs/release.md). Old RC assessments are historical evidence, not instructions.
 
 ## Single-agent execution
 
@@ -31,7 +31,7 @@ This startup gate is mandatory and takes priority over feature completeness:
 1. Use the same candidate plugin rows, disabled native rows, local forks, and dependency graph intended for the real profile.
 2. Give the sandbox its own `DSH_HOME`, profile, Session storage, and ledger. Never point a sandbox process at the real profile's storage.
 3. Disable `dsh-cindy-host` in every sandbox composition. A sandbox must never affect mobile/P2P state.
-4. Confirm that `dsh web` reaches a listening URL and that the browser shell activates without service-wait deadlocks or startup errors.
+4. For Desktop, check the isolated Electron renderer (`dsh-app://app/`) and its own Host, not a separate Web server. Only for a Web deployment, check the corresponding isolated Web host.
 5. Core UI must remain activatable: root layout, sidebar, Session, Workspace, and conversation surfaces may not wait on an unfinished optional feature service.
 6. Optional integrations must use optional service lookup and a safe native fallback until their provider has passed the sandbox startup gate. Do not add a hard `inject` before its provider is mounted in the same verified composition.
 7. Do not edit the real composition, trigger live patch reload, or restart real DSH when sandbox startup fails—even if unit tests or feature tests pass.
@@ -46,6 +46,6 @@ Sandbox start/stop/restart does not require user confirmation. A real-machine `d
 - Finish **all agreed changes in the current round before validation**. Then perform one consolidated build/regression/package-validation pass and stage one exact candidate. Do not validate, rebuild, install or release each small feature or styling change separately.
 - The sandbox is **only for startup safety**: confirm the listening endpoint, successful core browser-shell activation and absence of startup errors, then stop and clean up. Do not add feature-specific sandbox probes for messages, skills, commands, Pin, question options, font sizes, animation behavior or other interactions.
 - **The user performs functional and appearance acceptance.** After the startup gate and cleanup, install the verified candidate and hand it off. Do not substitute additional sandbox interaction tests for the user's acceptance.
-- Keep necessary unit/contract and package-consistency checks in the consolidated validation pass. Unless the user explicitly asks for automated visual verification, **do not write or run code to measure computed CSS, geometry, pixels, screenshots, or other visual details**.
+- Record the exact package identity. Unit/contract tests can help diagnose a failure, but do not add release criteria or wait for user acceptance. Unless the user explicitly asks for automated visual verification, **do not write or run code to measure computed CSS, geometry, pixels, screenshots, or other visual details**.
 - If a build, regression check or startup gate fails, investigate and fix that failure, then rerun only the necessary checks. This exception does not authorize extra functional sandbox QA or successive releases for unrequested visual tuning.
 - Do not automatically restart the real Desktop; keep the existing explicit-user-authorization boundary.

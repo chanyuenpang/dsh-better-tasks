@@ -60,9 +60,11 @@ test('the upgrade manual describes the forward route, not a merge route', async 
   // the contract step would send the next maintainer straight to a merge again.
   assert.match(doc, /check:contract/)
   assert.match(doc, /src-overlay/)
-  assert.match(doc, /layer-split-startup-gate\.ps1/)
   assert.match(doc, /VERDICT: attachable/)
-  // The old route's most dangerous step must stay documented, because a green CLI
-  // check is still a false green.
-  assert.match(doc, /desktop-probe\.ps1/)
+  // A green CLI check is still a false green: the manual must route Desktop through the
+  // maintained native gate and say the historical CLI / Web / layer-split probes are not
+  // a release verdict.
+  assert.match(doc, /desktop-startup-gate\.md/)
+  assert.match(doc, /scripts\/desktop-gate\//)
+  assert.match(doc, /不使用历史 CLI \/ Web \/ layer-split 探针作为放行依据/)
 })

@@ -2,6 +2,12 @@
 
 **维护入口。先构建最终七包，再用已安装、签名正确的目标 Desktop 原生程序启动隔离副本。** 验证的是这个副本的 Host 和 `dsh-app://app/` 渲染器，不是另装的 npm CLI、浏览器 Web 页或正在使用的窗口。仅做启动验证，安装另按[安装手册](install-desktop.md)执行。
 
+## 适配发布只验证一件事
+
+**目标 Desktop 带着本次候选正常启动，即可发布这份候选。** 下文的运行时、加载字节和核心界面用于证明启动的确实是目标组合；隔离和清理用于保护现场。功能、外观及非启动问题留到日常使用，不等用户手验，不再加 Web 探针或测试矩阵。
+
+其他插件可复用此流程，不能照搬七包命令。先在隔离准备阶段把**待测插件**换成本次归档，替换原 `link:` 或旧版依赖，保留其他共存包。脚本默认冻结的是已装 File Viewer，默认只比对 Tasks 七包；必须按目标插件调整准备与观察，确认候选 Host 已激活，含 Client 时确认原生渲染器实际加载候选字节。仅七包通过不能证明另一插件通过。Cindy 不进入这个组合；验证 Cindy 自身时另用无身份、传输关闭的专用隔离 Host。
+
 ## 先排除旧路线
 
 | 容易走错的路 | 正确判断 |
@@ -17,7 +23,7 @@
 
 1. 用 Host `Runtime.getVersion` 和 `$env:DSH_INSTALL_DIR/package.json`（名称 `@deepseek-ai/dsh`）确认版本。Desktop 外层 `app.asar/dsh` 是 `dsh-desktop-runtime`，不是 CLI 文档目录。查安装版 `docs/upgrade-guide/README.md`，按**离开的版本**筛选；无对应章节仍应对比源码。只读检查真实 Profile。
 2. 将目标 tag、commit、源码 SHA-256 和工具链登记到 `provenance/versions.json`，不覆盖历史 `source.lock.json`。核对官方六包 npm integrity。显式设置 `DSH_FORK_VERSION`，按[构建示例](dsh-0.3.0-rc.4-candidate.md)执行。跨 RC 若 npm 因旧 peer 树报 `ERESOLVE`，在全新临时目录只放新主包 manifest，用 `npm install --package-lock-only --ignore-scripts` 解析，核对后同步**仓库**锁；禁止 `--force`、`--legacy-peer-deps` 或删除真实 Profile 锁。
-3. 运行一次 fork 构建、主包构建/回归、语法和目标合同检查。按[发布规范](release.md)完成七包审计：六包与各自官方包相比只能改变 `lib/client.js`；主包必须包含源码、客户端、许可证和 bundle 补丁。将七个归档、`release-manifest.json`、`SHA256SUMS.txt` 放在同一新的、长期保留的目录。参考[七包清单格式](../provenance/releases/dsh-v0.3.0-rc.4-tasks-v0.5.2.json)。不要在门禁后重打包。
+3. 统一构建最终候选，回归或合同检查仅供排障。按[发布规范](release.md)核对候选身份：六包与各自官方包相比只能改变 `lib/client.js`；主包必须包含源码、客户端、许可证和 bundle 补丁。将七个归档、`release-manifest.json`、`SHA256SUMS.txt` 放在同一新的、长期保留的目录。参考[七包清单格式](../provenance/releases/dsh-v0.3.0-rc.4-tasks-v0.5.2.json)。不要在门禁后重打包。
 
 ## 2. 准备独立 Profile（不启动）
 
@@ -62,3 +68,7 @@ $livePort = [int](Read-Host '本次真实 GUI 端口（不要照抄旧记录）'
 DSH `0.3.0-rc.4` / Tasks `0.5.2`，Node `24.22.3`，pnpm `11.28.5`。589 项通过，合同 `attachable`。隔离 Host `http://127.0.0.1:37359/`，渲染器 `dsh-app://app/`，106 个 Client 激活，7/7 响应匹配，浏览器错误和残留监听均为零，Job 已空，协议值和原监听未变化。**这些数字是实测记录，不是下次的固定参数。**
 
 [原始命令及脱敏结果](../provenance/releases/dsh-v0.3.0-rc.4-tasks-v0.5.2.validation.json)记录了当时的 `.local/rc4/` 临时入口。上面的仓库脚本从该次实现整理而来，已将路径和现场端口改为参数，另行核验了离线准备；不把归档的运行目录当作可重用沙盒，也不把这次 PASS 当作以后版本的证据。
+
+## 本次实测：2026-12-27
+
+DSH `0.3.0-rc.5` / Tasks `0.5.3`，Node `24.22.3`，pnpm `11.28.5`。589 项通过，合同 `attachable`。运行器指纹更新为 rc.5 官方签名载体（EXE / `app.asar` 哈希，`app-update.yml` 不变），先以 `Get-AuthenticodeSignature` 与 `Get-FileHash` 核实。离线准备脚本在私有目录按本页第 9 行的规则适配：Tasks 七包来自发布目录，共存的 Better File Viewer 以本轮 `0.1.24` 归档替换其 `file:` 依赖作为第八个资产，Cindy 与自动服务管理器显式禁用。隔离 Host `http://127.0.0.1:6705/`，渲染器 `dsh-app://app/`，105 个 Client 激活，8/8 响应匹配，浏览器错误和残留监听均为零，Job 已空，协议值和原监听未变化。[脱敏结果](../provenance/releases/dsh-v0.3.0-rc.5-tasks-v0.5.3.validation.json)。

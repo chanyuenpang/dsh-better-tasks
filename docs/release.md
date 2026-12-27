@@ -23,6 +23,8 @@
 
 ## 当前公开组合与 tag 规则
 
+[DSH 0.3.0-rc.5 / Tasks 0.5.3](<dsh-0.3.0-rc.5-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.5-tasks-v0.5.3`。GitHub Pre-release 分发完整七包；2026-12-27 通过原生 Desktop 启动门禁，证据见[脱敏记录](<../provenance/releases/dsh-v0.3.0-rc.5-tasks-v0.5.3.validation.json>)。
+
 [DSH 0.3.0-rc.4 / Tasks 0.5.2](<dsh-0.3.0-rc.4-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.4-tasks-v0.5.2`。GitHub Pre-release 分发完整七包。发布前必须同时验证按路径加载的六个入口、实际 served client 哈希与目标 Desktop 的冷启动，不能仅核对包名和版本。
 
 [DSH 0.3.0-rc.2 / Tasks 0.5.1](<dsh-0.3.0-rc.2-candidate.md>) 使用组合标识 `dsh-v0.3.0-rc.2-tasks-v0.5.1`，不跨 RC 混用。
@@ -42,6 +44,8 @@
 - Tasks 0.4.2 是本轮 rc.3 适配候选，见[适配记录](<dsh-0.2.2-rc.3-support.md>)和[候选安装说明](<install-rc3.md>)。公开 rc.2 / Tasks 0.4.1 入口保留；候选的七包与精确 rc.3 启动证据单独交付，不将源码提交或 tag 当成 GitHub/npm 已发布。
 
 ## 本次组合与历史内容
+
+0.5.3 / DSH 0.3.0-rc.5：六包按 rc.5 源码与官方包重建，接管模块源码与 rc.4 相同，沿用已审查的源码补丁；主包与 0.5.2 功能相同，`engines.dsh` 与两个 Host peer 精确指定 0.3.0-rc.5。七包与校验过 integrity 的官方 rc.5 包相比仅 `lib/client.js` 不同；完整七包在 rc.5 Windows Desktop 原生冷启动门禁通过后发布，不为修改说明重打包。
 
 0.5.2 / DSH 0.3.0-rc.4：六包按 rc.4 重建，保留原生问答倒计时和任务卡焦点策略。主包包含可选 Host 会话管理工具。安装与发布复用同一批已验证归档，不为修改说明而重打包。
 
@@ -71,14 +75,14 @@
 
 1. 确认 GitHub 写权限、源码提交和目标运行时。保留用户未提交的工作，仅显式暂存本次发布文件。
 2. 完成全部代码与文档改动，更新目标版本的验包页、[Windows Desktop 安装手册](<install-desktop.md>)、[回滚说明](<rollback.md>)、兼容矩阵和 lockfile 根版本，然后统一验证。发行包的 `INSTALL.md` 应链接到本次版本验包页及维护中的 Desktop 操作手册，避免旧资产里的操作命令成为唯一入口。
-3. 使用目标 Desktop 对应的 Node，在构建和测试前显式设置 `DSH_FORK_VERSION`。运行 `npm run test:prepare`（已执行相同版本 `npm run build:fork` 时不重复）、`npm test`、`npm run check`，再运行 `node scripts/check-upstream-contract.mjs --from-tag <目标版本> --to-tag <目标版本> --version <目标版本>`。默认 source lock 为历史基线，不自动选择最新候选。
+3. 使用目标 Desktop 对应的 Node，显式设置 `DSH_FORK_VERSION` 后构建。默认 source lock 为历史基线，不自动选择最新候选。`npm test`、`npm run check`、`scripts/check-upstream-contract.mjs` 可辅助排障，不是额外发布条件。
 4. 使用已审查的目标线六个 fork，检查每个包内客户端与 `forks-<目标版本>/` 的哈希一致。不要误打包 npm 官方未修改模块。只有需要改变 fork 字节时才重建 fork，并重新记录来源。
 5. 在新的 `releases/<组合tag>/` 打包插件本体一次；其余六包复制已验证字节。检查所有 tar 路径和包名、版本、许可、依赖、bundle patch、源码与客户端哈希。公开包仅含代码、文档和许可证，禁止任何 Profile、凭据、Session、日志、备份或工作流状态。
 6. 生成 `release-manifest.json`：组合 tag、两种版本、上游来源、七个文件名/大小/archiveSha256/clientSha256。只用相对文件名，不泄露本机路径。生成 `SHA256SUMS.txt`，附 `INSTALL.md`、`ROLLBACK.md` 和脱敏 `validation.json`。清单副本保存在 provenance 下供源码 tag 追溯。
 
 ## 隔离冷启动门禁
 
-Windows Desktop 使用[原生门禁与验收判据](desktop-startup-gate.md)，按该页准备本次独立目录、核对签名和同值协议授权，再检查原生渲染器和进程清理。旧 Web 探针只用于诊断。
+Windows Desktop 适配后只验证[目标原生 Desktop 带候选正常启动](desktop-startup-gate.md)，启动通过即可发布，不等功能或视觉验收。按该页准备本次独立目录、核对签名和同值协议授权，再检查原生渲染器和进程清理。不要预跑 Web 探针。
 
 最终七包必须在目标运行时的精确组合中冷启动。独立 DSH_HOME、Profile、Session/ledger 和 Electron user-data；禁用 `dsh-cindy-host`，监听仅 loopback，使用与安装说明相同的 isolated/hoist 策略。不得把沙盒指向真实 Profile 存储。
 

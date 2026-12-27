@@ -103,7 +103,7 @@
       "vendoredTarball": "third_party/source/dsh-v0.3.0-rc.4.tar.gz",
       "title": "DeepSeek Harness",
       "profile": "official",
-      "status": "prerelease",
+      "status": "candidate",
       "forkLibrary": "better-tasks-forks-0.3.0-rc.4",
       "overlayVariant": "0.2.2-rc.2",
       "buildToolchain": {
@@ -128,7 +128,7 @@
       "vendoredTarball": "third_party/source/dsh-v0.3.0-rc.5.tar.gz",
       "title": "DeepSeek Harness",
       "profile": "official",
-      "status": "candidate",
+      "status": "prerelease",
       "forkLibrary": "better-tasks-forks-0.3.0-rc.5",
       "overlayVariant": "0.2.2-rc.2",
       "buildToolchain": {

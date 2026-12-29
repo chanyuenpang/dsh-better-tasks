@@ -109,8 +109,7 @@ export function summarizeTodos(value) {
 }
 
 /** Warning is presentation only: keep idle actions available for stopped tasks. */
-export function taskExecutionWarning(summary, pendingInteraction, connectionState, catalogReady = true) {
-  if (connectionState === 'disconnected' || connectionState === 'connecting') return { kind: 'disconnected', detail: '' }
+export function taskExecutionWarning(summary, pendingInteraction, catalogReady = true) {
   if (pendingInteraction != null || summary.running || !catalogReady) return null
   const execution = summary.projectionValues?.betterTasksExecution
   if (execution == null) return null // No capability / not yet hydrated is not failure.

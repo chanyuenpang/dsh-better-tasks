@@ -185,7 +185,7 @@ const dictionaries = {
   'tasks.answerHint': '打开该会话的问题面板',
   'tasks.answerFailed': '没能打开问题面板，请打开会话作答',
     'tasks.idleAria': '空闲',
-    'tasks.execution.disconnected': '连接已断开 · 任务状态未知',
+    'tasks.connectionWarning': '连接尚未恢复，任务状态可能不是最新的。',
     'tasks.execution.error': '执行失败',
     'tasks.execution.aborted': '执行已停止',
     'tasks.execution.interrupted': '执行已中断',
@@ -291,7 +291,7 @@ const dictionaries = {
   'tasks.answerHint': 'Open this Session’s question panel',
   'tasks.answerFailed': 'Could not open the question panel — open the Session to answer',
     'tasks.idleAria': 'Idle',
-    'tasks.execution.disconnected': 'Connection lost · task status unknown',
+    'tasks.connectionWarning': 'Waiting for connection. Task status may be out of date.',
     'tasks.execution.error': 'Execution failed',
     'tasks.execution.aborted': 'Execution stopped',
     'tasks.execution.interrupted': 'Execution interrupted',
@@ -556,6 +556,31 @@ function createSnapshotStore(initial) {
       for (const listener of listeners) listener()
     },
   }
+}
+
+// One grace period per outage, even across retries and sidebar tab changes.
+export function watchTaskConnection(connection, publish) {
+  let timer, visible = false
+  const sync = () => {
+    const state = connection.getSnapshot()
+    if (state === 'connecting' || state === 'disconnected') {
+      if (!visible) timer ??= setTimeout(() => {
+        timer = undefined
+        visible = true
+        publish(true)
+      }, 3000)
+    } else {
+      clearTimeout(timer)
+      timer = undefined
+      if (visible) {
+        visible = false
+        publish(false)
+      }
+    }
+  }
+  const unsubscribe = connection.subscribe(sync)
+  sync()
+  return () => { unsubscribe(); clearTimeout(timer) }
 }
 
 // The lifetime belongs to the reporting surface, not to a sidebar tab or render.
@@ -1262,7 +1287,7 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
   // `undefined` at render time: the TypeError retired this slot entry as an
   // abdicating crash and the whole sidebar column vanished.
   const sessionStatuses = useSessionStatus((snapshot) => snapshot)
-  const connectionState = useTaskConnection((snapshot) => snapshot)
+  const showConnectionWarning = useTaskConnection((snapshot) => snapshot)
   const taskPins = useTaskPins((snapshot) => snapshot)
   const pendingInteractions = React.useMemo(() => {
     const next = new Map()
@@ -1450,6 +1475,7 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
     'aria-label': t('view.tasks'),
     style: { '--dbt-projection-font-size': `${preferences.detailFontSize}px` },
   },
+    showConnectionWarning ? element('div', { className: 'dbt-task-warning', role: 'status' }, t('tasks.connectionWarning')) : null,
     appearanceState.status === 'unavailable' ? element('div', { className: 'dbt-task-warning', role: 'status' }, t('tasks.appearanceUnavailable')) : null,
     taskPins.migration === 'initializing' ? element('div', { className: 'dbt-task-warning', role: 'status' }, t('tasks.orderRestoring')) : null,
     taskPins.migration === 'running' ? element('div', { className: 'dbt-task-warning', role: 'status' }, t('tasks.pinMigration')) : null,
@@ -1505,7 +1531,7 @@ function TaskSwimlane({ useSessions, useWorkspaces, useSessionStatus, useTaskCon
         const executionWarning = taskExecutionWarning({
           ...list.byId[task.id],
           running: task.session.status === 'running',
-        }, pendingInteraction, connectionState, list.phase === undefined || list.phase === 'ready')
+        }, pendingInteraction, list.phase === undefined || list.phase === 'ready')
         const warningLabel = executionWarning === null ? '' : t(`tasks.execution.${executionWarning.kind}`)
         const stateLabel = executionWarning === null
           ? (task.session.status === 'block' ? t('tasks.blockAria') : task.session.status === 'running' ? t('tasks.runningAria') : t('tasks.idleAria'))
@@ -2300,7 +2326,9 @@ function mountSidebar(ctx, taskPins, taskPreferences, actionNotices) {
   }
   ctx.effect(() => () => taskInputs.dispose(), 'dsh-better-tasks: input surfaces')
 
-  const taskConnection = ctx.get?.('connection')?.state ?? createSnapshotStore(undefined)
+  const taskConnection = createSnapshotStore(false)
+  const connection = ctx.get?.('connection')?.state
+  if (connection) ctx.effect(() => watchTaskConnection(connection, taskConnection.set), 'dsh-better-tasks: connection notice')
   const injectProps = () => ({
     setTaskPreference: (field, value) => taskPreferences.set(field, value),
     startSession: (workspaceId, beforeOpen) => ctx.uiWorkspace.startSession(workspaceId, beforeOpen),

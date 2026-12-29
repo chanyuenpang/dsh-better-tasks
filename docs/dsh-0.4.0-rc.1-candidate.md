@@ -1,8 +1,10 @@
-# DSH Desktop 0.4.0-rc.1 × Better Tasks 0.5.5（GitHub Pre-release）
+# DSH Desktop 0.4.0-rc.1 × Better Tasks 0.5.6（GitHub Pre-release）
 
-从[固定组合 Release](https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.4.0-rc.1-tasks-v0.5.5) 下载全部七个 `.tgz`、`SHA256SUMS.txt`、`release-manifest.json` 和 `validation.json`，逐个用 `Get-FileHash -Algorithm SHA256` 核对[七包清单](../provenance/releases/dsh-v0.4.0-rc.1-tasks-v0.5.5.json)；安装以[维护中的手册](install-desktop.md)为准。
+从[固定组合 Release](https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.4.0-rc.1-tasks-v0.5.6) 下载全部七个 `.tgz`、`SHA256SUMS.txt`、`release-manifest.json` 和 `validation.json`，逐个用 `Get-FileHash -Algorithm SHA256` 核对[七包清单](../provenance/releases/dsh-v0.4.0-rc.1-tasks-v0.5.6.json)与[原生冷启动记录](../provenance/releases/dsh-v0.4.0-rc.1-tasks-v0.5.6.validation.json)；安装以[维护中的手册](install-desktop.md)为准。
 
-2026-12-28 已通过[原生 Desktop 启动门禁](desktop-startup-gate.md)：108 个客户端激活，七包实际响应全部匹配，零浏览器错误，隔离进程及监听均已清理，协议登记、真实监听与官方载体未变。[脱敏证据](../provenance/releases/dsh-v0.4.0-rc.1-tasks-v0.5.5.validation.json)仅对应本次组合。
+## 0.5.6 修复内容
+
+切回窗口时，短暂重连不再把全部任务标红。断线或重连持续满 3 秒时，列表顶部显示一条提示，恢复后自动移除。任务自己的失败、停止、中断和输出上限提示保持不变。
 
 ## 0.5.5 修复内容
 
@@ -10,11 +12,12 @@
 
 ## 复现
 
-用 Desktop Node 24.22.3 在仓库根目录执行：
+用 Desktop Node 24.22.3 在仓库根目录构建主包：
 
 ```powershell
+$env:DSH_FORK_VERSION = '0.4.0-rc.1'
 npm run build
-node scripts/build-forks-from-source.mjs --build --version 0.4.0-rc.1
+npm pack
 ```
 
-主包 `npm pack`；`ui-user-questions` 以 `third_party/ui-user-questions/0.4.0-rc.1/package/` 官方字节替换 `lib/client.js` 后打包；其余五包复用 0.5.4 归档。按 [Desktop 安装手册](install-desktop.md) 核对归档和客户端哈希、真实组合隔离启动与清理结果；证据未齐不安装。功能和外观由用户验收，回退参见[回滚说明](rollback.md)。
+六包直接复用 [0.5.5 归档](https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.4.0-rc.1-tasks-v0.5.5)，不重打包。按 [Desktop 安装手册](install-desktop.md) 核对归档和客户端哈希、真实组合隔离启动与清理结果；证据未齐不安装。功能和外观由用户验收，回退参见[回滚说明](rollback.md)。

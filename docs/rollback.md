@@ -1,5 +1,9 @@
 # 卸载 / 回滚 Better Tasks
 
+## 0.4.0-rc.1 / Tasks 0.5.6 回滚
+
+同一运行时回退至 [0.5.5](https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.4.0-rc.1-tasks-v0.5.5) 时，六个定制包归档相同。按[安装手册](install-desktop.md)核验旧组合、备份并完成隔离冷启动后，若六包仍匹配，只通过 Desktop 插件管理器换回 0.5.5 主包。保留会话、Pin、草稿和设置，不混用其他运行时的包。
+
 ## 0.3.0-rc.5 / Tasks 0.5.3、0.3.0-rc.4 / Tasks 0.5.2 与 0.3.0-rc.2 / Tasks 0.5.1 回滚
 
 停用时，按[安装手册](<install-desktop.md>)和下方通用流程禁用或移除主 bundle，由 Loader 移除它的显式路径行，核对原生入口与浏览器加载字节。不要把路径改回裸包名来模拟回滚。跨版本回退要恢复升级前的 Desktop、Profile 配置、锁和对应完整七包；先备份新版数据，不清除会话、原生 Pin、草稿或宽度记录，不对旧版强制豁免。

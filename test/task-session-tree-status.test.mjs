@@ -62,7 +62,7 @@ test('parent pending interaction keeps precedence; child work suppresses false i
   const snapshot = list([row('lead', false, { projectionValues: { betterTasksExecution: { phase: 'running' } } })], { lead: ['child'] })
   const statuses = new Map([['child', { running: true }]])
   const task = tasks(snapshot, statuses)[0]
-  assert.equal(taskExecutionWarning({ ...snapshot.byId.lead, running: task.session.status === 'running' }, undefined, 'connected'), null)
+  assert.equal(taskExecutionWarning({ ...snapshot.byId.lead, running: task.session.status === 'running' }, undefined), null)
   assert.equal(tasks(snapshot, statuses, new Map([['lead', { kind: 'question' }]]))[0].session.status, 'block')
 })
 

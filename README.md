@@ -4,7 +4,7 @@ DSH 侧栏任务泳道：共享原生 Pin、独立任务输入、Final 预览与
 
 ## 按 DSH 版本安装
 
-**DSH Desktop `0.4.0-rc.1` 对应 Better Tasks `0.5.5`（GitHub Pre-release）。** [下载完整七包](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.4.0-rc.1-tasks-v0.5.5>) · [适配与验包记录](docs/dsh-0.4.0-rc.1-candidate.md)。不能复用 0.3 的界面包。0.5.5 修复 0.4 运行时下任务输入面无法发送 prompt（`cannot get property "uiSession:sessionStatus" without inject`）。
+**DSH Desktop `0.4.0-rc.1` 对应 Better Tasks `0.5.6`（GitHub Pre-release）。** [下载完整七包](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.4.0-rc.1-tasks-v0.5.6>) · [适配与验包记录](docs/dsh-0.4.0-rc.1-candidate.md)。短暂重连不再让任务卡集体闪红；连接连续 3 秒未恢复时仅在列表顶部提示。六个界面包沿用 0.5.5 的归档，不能复用 0.3 的界面包。
 
 **DSH Desktop `0.3.0-rc.5` 对应 Better Tasks `0.5.3`（GitHub Pre-release）。** [下载完整七包](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.3.0-rc.5-tasks-v0.5.3>) · [适配与验包记录](<docs/dsh-0.3.0-rc.5-candidate.md>)。六个 fork 按 rc.5 重建，不能沿用 rc.4 归档。
 

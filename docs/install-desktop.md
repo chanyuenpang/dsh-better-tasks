@@ -4,7 +4,7 @@
 
 ## 1. 判断需要换哪些包
 
-`0.4.0-rc.1` 使用 `0.5.5` 和同版本六个定制包。保留内置 `input-trigger` 服务，只替换 `ui-input-trigger` 等六个界面入口。先检查组合 `dsh-v0.4.0-rc.1-tasks-v0.5.5` 的摘要和本机原生门禁，不使用 npm 主包单装。0.4.0-rc.1 把会话状态注册为 `uiSession:sessionStatus` 子服务，插件必须从 store 读取它而不是经 `ctx.get('uiSession').sessionStatus`；0.5.4 及更早的主包与 `ui-user-questions` fork 在该运行时下会在发送前抛 inject 错误。
+`0.4.0-rc.1` 使用 [0.5.6 七包](dsh-0.4.0-rc.1-candidate.md)。从 0.5.5 升级时，六个定制包的哈希匹配且本机隔离门禁通过后，只需用 Desktop 插件管理器更新主包。保留内置 `input-trigger` 服务，只替换 `ui-input-trigger` 等六个界面入口。不使用 npm 主包单装。0.5.4 及更早的主包与 `ui-user-questions` fork 在该运行时下会在发送前抛 inject 错误。
 
 [0.3.0-rc.5 / Tasks 0.5.3](<dsh-0.3.0-rc.5-candidate.md>)、[0.3.0-rc.4 / Tasks 0.5.2](<dsh-0.3.0-rc.4-candidate.md>) 和 [0.3.0-rc.2 / Tasks 0.5.1](<dsh-0.3.0-rc.2-candidate.md>) 各自使用独立七包。升级前停用旧组合。新版 bundle 从主包的补丁目录以 `../../@deepseek-ai/dsh-client-ui-<slug>/lib/index.js` 显式定位六个同级根依赖。按包名挂载可能仍加载内置包；不要把 Profile 补丁的 `./node_modules/` 示例照搬进主包。必须核对浏览器实际使用的包及哈希，不要手动复写 Profile 行或给旧组合加豁免。
 

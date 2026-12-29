@@ -1,6 +1,6 @@
 {
   "name": "@veewo/dsh-better-tasks",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "type": "module",
   "description": "DSH Desktop sidebar replacement with native pinned-task cards and independent task input surfaces.",
   "publishConfig": {
@@ -26,6 +26,8 @@
     "README.md",
     "docs/install.md",
     "docs/install-desktop.md",
+    "docs/dsh-0.4.0-rc.1-candidate.md",
+    "docs/task-execution-warning.md",
     "docs/dsh-0.3.0-rc.2-candidate.md",
     "docs/dsh-0.3.0-rc.4-candidate.md",
     "docs/dsh-0.3.0-rc.5-candidate.md",

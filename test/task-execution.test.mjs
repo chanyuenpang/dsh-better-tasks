@@ -4,12 +4,13 @@ import { readFile } from 'node:fs/promises'
 import { z } from 'zod'
 import { createTaskExecutionProjection, foldTaskExecution } from '../src/task-execution.mjs'
 import { taskExecutionWarning } from '../src/task-model.mjs'
+import { watchTaskConnection } from '../src/client.js'
 
 const start = (turn = 1) => ({ type: 'turn/start', data: { turn } })
 const end = (kind, extra = {}, turn = 1) => ({ type: 'turn/end', data: { turn, reason: { kind, ...extra } } })
 const summary = (state, running = false) => ({ running, projectionValues: { betterTasksExecution: state } })
-const warning = (state, running = false, pending, connection = 'connected', ready = true) =>
-  taskExecutionWarning(summary(state, running), pending, connection, ready)
+const warning = (state, running = false, pending, ready = true) =>
+  taskExecutionWarning(summary(state, running), pending, ready)
 
 for (const kind of ['error', 'aborted', 'interrupted', 'max-tokens']) {
   test(`${kind} becomes a warning without changing execution`, () => {
@@ -21,7 +22,7 @@ for (const kind of ['error', 'aborted', 'interrupted', 'max-tokens']) {
     assert.equal(warning(state, false, { kind: 'question' }), null)
     assert.equal(warning(state, false, { kind: 'approval' }), null)
     assert.equal(warning(state, false, { kind: 'plan-review' }), null)
-    assert.equal(warning(state, false, undefined, 'connected', false), null)
+    assert.equal(warning(state, false, undefined, false), null)
   })
 }
 
@@ -31,22 +32,42 @@ for (const kind of ['completed', 'blocked', 'forked', 'future-reason']) {
   })
 }
 
-test('disconnected/reconnecting are explicitly unknown, not stopped or idle success', () => {
-  for (const connection of ['connecting', 'disconnected']) {
-    for (const state of [null, foldTaskExecution(null, start()), foldTaskExecution(null, end('completed'))]) {
-      assert.equal(warning(state, true, undefined, connection).kind, 'disconnected')
-    }
-  }
-  assert.equal(warning(null), null)
-  assert.equal(taskExecutionWarning({ running: false }, undefined, undefined), null)
-  assert.equal(warning(foldTaskExecution(null, end('completed')), false, undefined, 'connected'), null)
+test('one connection notice after 3s across retries; recovery and teardown cancel it', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let state = 'connecting', listener
+  const changes = []
+  const dispose = watchTaskConnection({
+    getSnapshot: () => state,
+    subscribe(fn) { listener = fn; return () => { listener = undefined } },
+  }, visible => changes.push(visible))
+  const update = next => { state = next; listener() }
+  t.mock.timers.tick(2999)
+  assert.deepEqual(changes, [])
+  update('connected')
+  update('disconnected')
+  t.mock.timers.tick(2000)
+  update('connecting')
+  t.mock.timers.tick(999)
+  assert.deepEqual(changes, [])
+  t.mock.timers.tick(1)
+  assert.equal(changes.at(-1), true)
+  update('disconnected')
+  t.mock.timers.tick(3000)
+  assert.deepEqual(changes, [true])
+  update('connected')
+  assert.equal(changes.at(-1), false)
+  update('connecting')
+  dispose()
+  assert.equal(listener, undefined)
+  t.mock.timers.tick(3000)
+  assert.deepEqual(changes, [true, false])
 })
 
 test('a persisted open turn is interrupted only with a ready idle catalog', () => {
   const state = foldTaskExecution(null, start())
   assert.equal(warning(state).kind, 'interrupted')
   assert.equal(warning(state, true), null)
-  assert.equal(warning(state, false, undefined, 'connected', false), null)
+  assert.equal(warning(state, false, undefined, false), null)
 })
 
 test('new turn, successful end, reload and unrelated events have correct lifetimes', () => {
@@ -89,10 +110,10 @@ test('warning reuses whole-card state colors and a compact title icon without a 
   assert.equal(red.replaceAll('var(--dsw-alias-state-error-primary)', 'COLOR'), green.replaceAll('var(--dsw-alias-success,#1f9d62)', 'COLOR'))
   assert.match(source, /\.dbt-task-card\[data-current="true"\]\[data-execution-warning\]\{--dbt-task-bg:color-mix\(in srgb,var\(--dsw-alias-state-error-primary\) 17%/)
   assert.match(source, /\.dbt-task-error-icon\{flex:none;color:var\(--dsw-alias-state-error-primary\)/)
-  assert.match(source, /'tasks.execution.disconnected': '连接已断开 · 任务状态未知'/)
+  assert.equal(source.match(/t\('tasks.connectionWarning'\)/g).length, 1)
+  assert.doesNotMatch(card, /connectionWarning|connectionState/i)
   assert.match(source, /'tasks.execution.error': 'Execution failed'/)
-  assert.match(source, /taskConnection = ctx.get\?\.\('connection'\)\?\.state \?\? createSnapshotStore\(undefined\)/)
-  assert.match(source, /const connectionState = useTaskConnection\(\(snapshot\) => snapshot\)/)
+  assert.match(source, /watchTaskConnection\(connection, taskConnection.set\)/)
   const host = await readFile(new URL('../src/index.js', import.meta.url), 'utf8')
   assert.match(host, /ctx.inject\(\['sessionProjections'\]/)
   assert.match(host, /sessionProjections.register\(createTaskExecutionProjection\(z\)\)/)

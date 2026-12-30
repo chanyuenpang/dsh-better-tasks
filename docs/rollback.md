@@ -1,5 +1,9 @@
 # 卸载 / 回滚 Better Tasks
 
+## 0.4.0-rc.2 / Tasks 0.5.7 回滚
+
+rc.2 线没有更早的 Tasks 版本；同一运行时内卸载按下方通用流程移除 bundle 与六个 fork。要回到 rc.1，先恢复 rc.1 运行时，再恢复 [0.5.6 完整七包](dsh-0.4.0-rc.1-candidate.md)，不混装。
+
 ## 0.4.0-rc.1 / Tasks 0.5.6 回滚
 
 同一运行时回退至 [0.5.5](https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.4.0-rc.1-tasks-v0.5.5) 时，六个定制包归档相同。按[安装手册](install-desktop.md)核验旧组合、备份并完成隔离冷启动后，若六包仍匹配，只通过 Desktop 插件管理器换回 0.5.5 主包。保留会话、Pin、草稿和设置，不混用其他运行时的包。

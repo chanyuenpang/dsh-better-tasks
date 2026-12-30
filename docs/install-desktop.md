@@ -4,7 +4,7 @@
 
 ## 1. 判断需要换哪些包
 
-`0.4.0-rc.2` 尚无已验证组合：[0.5.7 候选](dsh-0.4.0-rc.2-candidate.md)未发布，待 rc.2 Desktop 原生门禁；不要把 rc.1 归档装进 rc.2。`0.4.0-rc.1` 使用 [0.5.6 七包](dsh-0.4.0-rc.1-candidate.md)。从 0.5.5 升级时，六个定制包的哈希匹配且本机隔离门禁通过后，只需用 Desktop 插件管理器更新主包。保留内置 `input-trigger` 服务，只替换 `ui-input-trigger` 等六个界面入口。不使用 npm 主包单装。0.5.4 及更早的主包与 `ui-user-questions` fork 在该运行时下会在发送前抛 inject 错误。
+`0.4.0-rc.2` 使用 [0.5.7 七包](dsh-0.4.0-rc.2-candidate.md)（以精确 rc.2 隔离 Web 门禁发布；Desktop 冷启动记录待本机升级后补做，安装前仍按本页做隔离冷启动）。`0.4.0-rc.1` 使用 [0.5.6 七包](dsh-0.4.0-rc.1-candidate.md)。从 0.5.5 升级时，六个定制包的哈希匹配且本机隔离门禁通过后，只需用 Desktop 插件管理器更新主包。保留内置 `input-trigger` 服务，只替换 `ui-input-trigger` 等六个界面入口。不使用 npm 主包单装。0.5.4 及更早的主包与 `ui-user-questions` fork 在该运行时下会在发送前抛 inject 错误。
 
 [0.3.0-rc.5 / Tasks 0.5.3](<dsh-0.3.0-rc.5-candidate.md>)、[0.3.0-rc.4 / Tasks 0.5.2](<dsh-0.3.0-rc.4-candidate.md>) 和 [0.3.0-rc.2 / Tasks 0.5.1](<dsh-0.3.0-rc.2-candidate.md>) 各自使用独立七包。升级前停用旧组合。新版 bundle 从主包的补丁目录以 `../../@deepseek-ai/dsh-client-ui-<slug>/lib/index.js` 显式定位六个同级根依赖。按包名挂载可能仍加载内置包；不要把 Profile 补丁的 `./node_modules/` 示例照搬进主包。必须核对浏览器实际使用的包及哈希，不要手动复写 Profile 行或给旧组合加豁免。
 

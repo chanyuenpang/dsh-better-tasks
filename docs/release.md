@@ -23,7 +23,7 @@
 
 ## 当前公开组合与 tag 规则
 
-[DSH 0.4.0-rc.2 / Tasks 0.5.7](dsh-0.4.0-rc.2-candidate.md) 为未发布候选：六包按 rc.2 源码与官方包重建（四包客户端字节同 rc.1，`ui-layout`、`ui-conversation` 随上游样式变化），rc.1 的覆盖层与源码补丁全部干净套用；源码登记为 `candidate`，组合 tag、Pre-release 与 `validation.json` 都要等已安装 rc.2 Desktop 的原生门禁通过后才有。
+[DSH 0.4.0-rc.2 / Tasks 0.5.7](dsh-0.4.0-rc.2-candidate.md) 使用组合标识 `dsh-v0.4.0-rc.2-tasks-v0.5.7`，2026-12-30 以 GitHub Pre-release 发布：六包按 rc.2 源码与官方包重建（四包客户端字节同 rc.1，`ui-layout`、`ui-conversation` 随上游样式变化），rc.1 的覆盖层与源码补丁全部干净套用；发布依据是精确 rc.2 的隔离 Web 门禁（维护者决定按 Cindy 流程先行发布），Desktop 原生冷启动记录待本机升级后补做，见[validation.json](../provenance/releases/dsh-v0.4.0-rc.2-tasks-v0.5.7.validation.json)。
 
 [DSH 0.4.0-rc.1 / Tasks 0.5.6](dsh-0.4.0-rc.1-candidate.md) 使用组合标识 `dsh-v0.4.0-rc.1-tasks-v0.5.6`。GitHub Pre-release 分发完整七包；[原生启动记录](../provenance/releases/dsh-v0.4.0-rc.1-tasks-v0.5.6.validation.json)。
 

@@ -6,7 +6,7 @@
 
 源码合同检查 rc.1 → rc.2：33 个依赖未变、0 个变化、6 个缺失（0.4 线拆分 `ui-commands`/`ui-input-trigger` 后的旧路径，rc.1 发布时已吸收，非 rc.2 新增）。`npm test` 566 项中 533 通过；33 项失败在 rc.1 线上完全相同（引用 0.3 形态输入面与工作区路径的遗留测试），rc.2 未新增失败。按[发布规范](release.md)它们只用于排障，不是发布条件。
 
-**发布依据（2026-12-30）**：维护者决定按参考仓库 Cindy 的流程先行发布。在精确 `0.4.0-rc.2`（npm 官方版，Node 24.22.3）的全新 `DSH_HOME`/Web profile 中，用 DSH 原生 `plugin add` 安装主包、六个 fork 作为 Profile 根依赖（`--legacy-peer-deps` 对应 Desktop 的 `autoInstallPeers: false`），合成配置列出 bundle，主包 39 个安装文件与六个 fork 的 `lib/client.js` 均与归档逐字节一致，profile 内无本地 DSH 核心 SDK，回环 Web 启动后页面列出 7 个模块，Host 日志无 plugin tree / inject 错误。**Desktop 原生冷启动门禁（[手册](desktop-startup-gate.md)）尚未执行**：本机 Desktop 仍为 rc.1，待升级后补做并更新 `validation.json`；Web 结果不证明 Desktop 渲染器已启动。
+**发布依据（2026-12-30）**：维护者决定按参考仓库 Cindy 的流程先行发布。在精确 `0.4.0-rc.2`（npm 官方版，Node 24.22.3）的全新 `DSH_HOME`/Web profile 中，用 DSH 原生 `plugin add` 安装主包、六个 fork 作为 Profile 根依赖（`--legacy-peer-deps` 对应 Desktop 的 `autoInstallPeers: false`），合成配置列出 bundle，主包 39 个安装文件与六个 fork 的 `lib/client.js` 均与归档逐字节一致，profile 内无本地 DSH 核心 SDK，回环 Web 启动后页面列出 7 个模块，Host 日志无 plugin tree / inject 错误。**Desktop 原生冷启动门禁已于 2026-12-30 补做**：维护者把本机 Desktop 升级到 rc.2 后，同一份七包（与 Viewer 0.1.26 共存）在已安装、签名有效的 rc.2 Desktop 上隔离冷启动 PASS——`run-20261230T074522Z-88ee3e`：8/8 响应匹配、107 个 Client 激活；加 services-manager 启用态 `run-20261230T074659Z-ea3fb8`：9/9、108 个 Client；两次均零浏览器错误，Job 清空、残留监听 0，协议登记/真实监听/载体未变。详见 [validation.json](../provenance/releases/dsh-v0.4.0-rc.2-tasks-v0.5.7.validation.json) 的 `desktopGate` 附录（Pre-release 附件中的副本早于附录，不覆盖）。正式 Profile 随后按授权切到 0.5.7 + 六个 rc.2 fork，Host 热加载后 `list_bundles` 拒载消失。
 
 ## 复现
 

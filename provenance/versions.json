@@ -161,6 +161,23 @@
         "@types/react": "~19.3.2", "@types/react-dom": "~19.3.0", "typescript": "^6.0.3"
       },
       "contract": { "from": "0.3.0-rc.5", "note": "Rebase forks on 0.4 command definition, input-trigger split and Workspace changes. Not a release claim. Tasks 0.5.5: Session status is the uiSession:sessionStatus sub-service on this line; the main package and the ui-user-questions fork read it from the store instead of through ctx.get('uiSession').sessionStatus, which throws without inject. Support claims need the exact seven-package gate." }
+    },
+    "0.4.0-rc.2": {
+      "tag": "dsh-v0.4.0-rc.2",
+      "commit": "29eacede0b60be1d4943f53ab40854d55a207ffd",
+      "tarball": "https://codeload.github.com/deepseek-ai/deepseek-harness/tar.gz/refs/tags/dsh-v0.4.0-rc.2",
+      "tarballSha256": "030fb396ba6147adb8c4a1a6861fd848cdef604b8234417d857eca00b54311f8",
+      "vendoredTarball": "third_party/source/dsh-v0.4.0-rc.2.tar.gz",
+      "title": "DeepSeek Harness",
+      "profile": "official",
+      "status": "candidate",
+      "forkLibrary": "better-tasks-forks-0.4.0-rc.2",
+      "overlayVariant": "0.4.0-rc.1",
+      "buildToolchain": {
+        "tsdown": "^0.22.2", "lightningcss": "^1.33.0", "react": "^19.3.1", "react-dom": "^19.3.1",
+        "@types/react": "~19.3.2", "@types/react-dom": "~19.3.0", "typescript": "^6.0.3"
+      },
+      "contract": { "from": "0.4.0-rc.1", "note": "Tasks 0.5.7: upstream rc.1 -> rc.2 changed ui-chat message icons / turn-tail nodes, AppFrame styles and POSIX new-file modes only; the six takeovers reuse the 0.4.0-rc.1 overlay and source patches. Source registration is not a support or publication claim; the seven-package native Desktop gate on an installed 0.4.0-rc.2 is pending." }
     }
   }
 }

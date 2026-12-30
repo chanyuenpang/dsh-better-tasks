@@ -4,6 +4,8 @@ DSH 侧栏任务泳道：共享原生 Pin、独立任务输入、Final 预览与
 
 ## 按 DSH 版本安装
 
+**DSH Desktop `0.4.0-rc.2` 的 [Better Tasks 0.5.7 候选](docs/dsh-0.4.0-rc.2-candidate.md) 尚未发布**：七包已按 rc.2 重建并通过源码合同检查，待本机安装 rc.2 Desktop 后做原生启动门禁；在那之前 rc.2 用户没有可安装的验证组合，不要混装 rc.1 归档。
+
 **DSH Desktop `0.4.0-rc.1` 对应 Better Tasks `0.5.6`（GitHub Pre-release）。** [下载完整七包](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.4.0-rc.1-tasks-v0.5.6>) · [适配与验包记录](docs/dsh-0.4.0-rc.1-candidate.md)。短暂重连不再让任务卡集体闪红；连接连续 3 秒未恢复时仅在列表顶部提示。六个界面包沿用 0.5.5 的归档，不能复用 0.3 的界面包。
 
 **DSH Desktop `0.3.0-rc.5` 对应 Better Tasks `0.5.3`（GitHub Pre-release）。** [下载完整七包](<https://github.com/chanyuenpang/dsh-better-tasks/releases/tag/dsh-v0.3.0-rc.5-tasks-v0.5.3>) · [适配与验包记录](<docs/dsh-0.3.0-rc.5-candidate.md>)。六个 fork 按 rc.5 重建，不能沿用 rc.4 归档。

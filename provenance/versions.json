@@ -170,14 +170,14 @@
       "vendoredTarball": "third_party/source/dsh-v0.4.0-rc.2.tar.gz",
       "title": "DeepSeek Harness",
       "profile": "official",
-      "status": "candidate",
+      "status": "prerelease",
       "forkLibrary": "better-tasks-forks-0.4.0-rc.2",
       "overlayVariant": "0.4.0-rc.1",
       "buildToolchain": {
         "tsdown": "^0.22.2", "lightningcss": "^1.33.0", "react": "^19.3.1", "react-dom": "^19.3.1",
         "@types/react": "~19.3.2", "@types/react-dom": "~19.3.0", "typescript": "^6.0.3"
       },
-      "contract": { "from": "0.4.0-rc.1", "note": "Tasks 0.5.7: upstream rc.1 -> rc.2 changed ui-chat message icons / turn-tail nodes, AppFrame styles and POSIX new-file modes only; the six takeovers reuse the 0.4.0-rc.1 overlay and source patches. Source registration is not a support or publication claim; the seven-package native Desktop gate on an installed 0.4.0-rc.2 is pending." }
+      "contract": { "from": "0.4.0-rc.1", "note": "Tasks 0.5.7: upstream rc.1 -> rc.2 changed ui-chat message icons / turn-tail nodes, AppFrame styles and POSIX new-file modes only; the six takeovers reuse the 0.4.0-rc.1 overlay and source patches. Tasks 0.5.7 was published as a GitHub Pre-release on 2026-12-30 on the isolated exact-version Web gate (maintainer decision, reference process dsh-cindy-host); the native Desktop gate on an installed 0.4.0-rc.2 is pending and will be appended to the validation record." }
     }
   }
 }
